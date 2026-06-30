@@ -1,0 +1,47 @@
+<%- include('../partials/header') %>
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <hgroup style="margin-bottom: 0;">
+        <h1>Collections</h1>
+        <h2>Series and anthologies for your books</h2>
+    </hgroup>
+    <div style="display: flex; gap: 1rem;">
+        <a href="/author" role="button" class="secondary outline">← Dashboard</a>
+        <a href="/author/collections/new" role="button" class="contrast">New Collection</a>
+    </div>
+</div>
+
+<% if (collections.length === 0) { %>
+    <p>No collections yet. Create a series for novels or an anthology for short stories.</p>
+<% } else { %>
+    <figure>
+        <table role="grid">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Kind</th>
+                    <th>Parts</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% collections.forEach(function(col) { %>
+                    <tr>
+                        <td><%= col.title %></td>
+                        <td><%= col.kind === 'series' ? 'Series' : 'Anthology' %></td>
+                        <td><%= col.member_count %></td>
+                        <td style="display: flex; gap: 10px;">
+                            <a href="/author/collections/edit/<%= col.id %>" role="button" class="outline secondary" style="padding: 2px 10px; font-size: 0.8rem;">Edit</a>
+                            <form action="/author/collections/delete/<%= col.id %>" method="post" onsubmit="return confirm('Delete this collection? Books will remain as standalone works.');" style="margin: 0;">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <button type="submit" class="outline secondary" style="padding: 2px 10px; font-size: 0.8rem; border-color: #d32f2f; color: #d32f2f;">Del</button>
+                            </form>
+                        </td>
+                    </tr>
+                <% }); %>
+            </tbody>
+        </table>
+    </figure>
+<% } %>
+
+<%- include('../partials/footer') %>

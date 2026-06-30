@@ -1,0 +1,22 @@
+<%- include('partials/header') %>
+
+<article>
+  <hgroup>
+    <h1><%= typeof title !== 'undefined' ? title : 'Not found' %></h1>
+    <h2><%= message || 'The requested page could not be found.' %></h2>
+  </hgroup>
+
+  <p class="text-muted">
+    If you followed a link here, it may be stale. You can return to the library or the archive.
+  </p>
+
+  <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+    <a href="/" role="button" class="secondary outline">Public Library</a>
+    <% if (user) { %>
+      <a href="/archive" role="button" class="secondary outline">Member Archive</a>
+    <% } %>
+  </div>
+</article>
+
+<%- include('partials/footer') %>
+

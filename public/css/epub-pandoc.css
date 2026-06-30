@@ -1,0 +1,38 @@
+/* Baked into EPUBs built from DOCX via pandoc — aligned with Vellum reader dark theme */
+html {
+  line-height: 1.5;
+  font-family: Georgia, "Times New Roman", serif;
+  color: #d1d1d1;
+  background-color: #1a1a1a;
+}
+body {
+  color: #d1d1d1;
+  background-color: #1a1a1a;
+}
+p {
+  text-indent: 0;
+  margin: 1em 0;
+  widows: 2;
+  orphans: 2;
+}
+a, a:visited {
+  color: #9ec5fe;
+}
+h1, h2, h3, h4, h5, h6 {
+  color: #e8e8e8;
+  page-break-after: avoid;
+}
+blockquote {
+  color: #bbb;
+  border-left: 3px solid #444;
+  padding-left: 1em;
+}
+code, pre {
+  background-color: #2a2a2a;
+  color: #ddd;
+}
+hr {
+  background-color: #555;
+  border: none;
+  height: 1px;
+}

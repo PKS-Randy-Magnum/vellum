@@ -1,0 +1,102 @@
+<%- include('../partials/header') %>
+
+<article class="grid">
+    <div>
+        <hgroup>
+            <h1>Upload New Book</h1>
+            <h2>Add a work to your collection</h2>
+        </hgroup>
+
+        <% if (typeof error !== 'undefined' && error) { %>
+            <article style="background-color: #ffe6e6; color: #d32f2f; border-color: #d32f2f;">
+                <strong>Error:</strong> <%= error %>
+            </article>
+        <% } %>
+
+        <form action="/author/upload" method="post" enctype="multipart/form-data" id="upload-form">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            
+            <label for="title">Book Title</label>
+            <input type="text" id="title" name="title" placeholder="e.g. The Great Gatsby" required>
+
+            <label for="work_type">Work Type</label>
+            <select id="work_type" name="work_type" required>
+                <option value="novel">Novel</option>
+                <option value="short_story">Short story</option>
+            </select>
+
+            <label for="description">Description (optional)</label>
+            <textarea id="description" name="description" rows="3" placeholder="Brief summary for your profile and library"></textarea>
+
+            <label for="bookfile">Book File (Required)</label>
+            <input type="file" id="bookfile" name="bookfile" accept=".epub, .docx" required>
+            <small>Must be an .epub or .docx file.</small>
+            
+            <hr>
+
+            <label for="coverfile">Cover Image (Optional)</label>
+            <input type="file" id="coverfile" name="coverfile" accept=".jpg,.jpeg,.png">
+            <small>JPG or PNG recommended. High resolution preferred.</small>
+
+            <hr>
+
+            <label for="collection_id">Collection (optional)</label>
+            <select id="collection_id" name="collection_id">
+                <option value="">— Standalone —</option>
+                <% (collections || []).forEach(function(col) { %>
+                    <option value="<%= col.id %>" data-kind="<%= col.kind %>">
+                        <%= col.title %> (<%= col.kind === 'series' ? 'Series' : 'Anthology' %>)
+                    </option>
+                <% }); %>
+            </select>
+
+            <label for="position_in_collection" id="position-label" style="display: none;">Position in collection</label>
+            <input type="number" id="position_in_collection" name="position_in_collection" min="1" style="display: none; width: 6rem;">
+
+            <button type="submit" class="contrast" style="margin-top: 1rem;">Upload Book & Cover</button>
+        </form>
+
+        <a href="/author" class="secondary">Cancel</a>
+    </div>
+    <div></div>
+</article>
+
+<script>
+(function() {
+    const workType = document.getElementById('work_type');
+    const collectionSelect = document.getElementById('collection_id');
+    const positionInput = document.getElementById('position_in_collection');
+    const positionLabel = document.getElementById('position-label');
+
+    function expectedKind() {
+        return workType.value === 'novel' ? 'series' : 'anthology';
+    }
+
+    function refreshCollectionOptions() {
+        const kind = expectedKind();
+        Array.from(collectionSelect.options).forEach(function(opt, i) {
+            if (i === 0) return;
+            const match = opt.getAttribute('data-kind') === kind;
+            opt.hidden = !match;
+            opt.disabled = !match;
+        });
+        if (collectionSelect.selectedOptions[0] && collectionSelect.selectedOptions[0].disabled) {
+            collectionSelect.value = '';
+        }
+        togglePosition();
+    }
+
+    function togglePosition() {
+        const show = collectionSelect.value !== '';
+        positionInput.style.display = show ? '' : 'none';
+        positionLabel.style.display = show ? '' : 'none';
+        positionInput.required = show;
+    }
+
+    workType.addEventListener('change', refreshCollectionOptions);
+    collectionSelect.addEventListener('change', togglePosition);
+    refreshCollectionOptions();
+})();
+</script>
+
+<%- include('../partials/footer') %>

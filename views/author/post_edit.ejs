@@ -1,0 +1,48 @@
+<%- include('../partials/header') %>
+
+<!-- EasyMDE -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.css">
+<script src="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.js"></script>
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <hgroup style="margin-bottom: 0;">
+        <h1><%= post ? 'Edit Post' : 'New Post' %></h1>
+    </hgroup>
+    <a href="/author/posts" role="button" class="secondary outline">← Back to Posts</a>
+</div>
+
+<% if (typeof error !== 'undefined' && error) { %>
+    <p style="color: #d32f2f;"><%= error %></p>
+<% } %>
+
+<form action="<%= post ? '/author/posts/edit/' + post.id : '/author/posts/new' %>" method="post">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="title">Title</label>
+    <input type="text" id="title" name="title" value="<%= post ? post.title : '' %>" required>
+
+    <label for="content_md">Content</label>
+    <textarea id="content_md" name="content_md"><%= post ? post.content_md : '' %></textarea>
+
+    <div style="display: flex; align-items: center; gap: 1rem; margin-top: 1rem;">
+        <label style="display: flex; align-items: center; gap: 0.5rem; margin: 0;">
+            <input type="checkbox" name="published" value="1" <%= post && post.published ? 'checked' : '' %>>
+            Publish immediately
+        </label>
+        <button type="submit" class="contrast">Save</button>
+    </div>
+</form>
+
+<script>
+  const easyMDE = new EasyMDE({
+    element: document.getElementById('content_md'),
+    autosave: {
+      enabled: true,
+      uniqueId: 'post-<%= post ? post.id : "new" %>',
+      delay: 3000
+    },
+    spellChecker: false,
+    placeholder: 'Write in Markdown...'
+  });
+</script>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,16 @@
+<%- include('../partials/header') %>
+
+<article>
+    <hgroup>
+        <h1><%= post.title %></h1>
+        <h2>By <a href="/u/<%= author.username %>"><%= author.username %></a> &bull; <%= new Date(post.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) %></h2>
+    </hgroup>
+    <hr>
+    <div class="post-body">
+        <%- post.content_md %>
+    </div>
+</article>
+
+<a href="/u/<%= author.username %>/blog" class="secondary">← Back to Blog</a>
+
+<%- include('../partials/footer') %>

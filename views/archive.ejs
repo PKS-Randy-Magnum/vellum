@@ -1,0 +1,37 @@
+<%- include('partials/header') %>
+
+<hgroup>
+    <h1>Member Archive</h1>
+    <h2>Restricted Access & Workshop</h2>
+</hgroup>
+
+<div class="grid">
+    <% if (books.length === 0) { %>
+        <article>
+            <p>No books found in the library.</p>
+            <a href="/author" role="button">Upload the first book</a>
+        </article>
+    <% } %>
+
+    <% books.forEach(function(book) { %>
+        <article class="book-card">
+            <% if (book.cover_path) { %>
+                <img src="/covers/<%= book.cover_path %>" alt="Cover" class="cover-img">
+            <% } else { %>
+                <div style="height: 200px; background: #333; color: #fff; display: flex; align-items: center; justify-content: center; margin-bottom: 1rem;">No Cover</div>
+            <% } %>
+            
+            <header>
+                <strong><%= book.title %></strong>
+            </header>
+            
+            <small>By <%= book.author_name %></small>
+            
+            <footer>
+                <a href="/read/<%= book.id %>" role="button">Read & Annotate</a>
+            </footer>
+        </article>
+    <% }); %>
+</div>
+
+<%- include('partials/footer') %>

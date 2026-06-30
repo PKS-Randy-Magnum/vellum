@@ -1,0 +1,99 @@
+<%- include('../partials/header') %>
+
+<article class="grid">
+    <div>
+        <hgroup>
+            <h1><%= collection && collection.id ? 'Edit Collection' : 'New Collection' %></h1>
+            <h2><%= collection && collection.id ? collection.title : 'Create a series or anthology' %></h2>
+        </hgroup>
+
+        <% if (error) { %>
+            <article style="background-color: #ffe6e6; color: #d32f2f; border-color: #d32f2f;">
+                <strong>Error:</strong> <%= error %>
+            </article>
+        <% } %>
+
+        <form action="<%= collection && collection.id ? '/author/collections/edit/' + collection.id : '/author/collections/new' %>" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+            <label for="title">Collection Title</label>
+            <input type="text" id="title" name="title" value="<%= collection ? collection.title : '' %>" required>
+
+            <label for="kind">Kind</label>
+            <select id="kind" name="kind" required <%= collection && collection.id ? 'disabled' : '' %>>
+                <option value="series" <%= collection && collection.kind === 'series' ? 'selected' : '' %>>Series (novels)</option>
+                <option value="anthology" <%= collection && collection.kind === 'anthology' ? 'selected' : '' %>>Anthology (short stories)</option>
+            </select>
+            <% if (collection && collection.id) { %>
+                <input type="hidden" name="kind" value="<%= collection.kind %>">
+                <small>Kind cannot be changed after creation.</small>
+            <% } %>
+
+            <label for="description">Description (optional)</label>
+            <textarea id="description" name="description" rows="3"><%= collection && collection.description ? collection.description : '' %></textarea>
+
+            <% if (collection && collection.id && collection.cover_path) { %>
+                <label>Current Cover</label>
+                <div style="margin-bottom: 1rem;">
+                    <img src="/covers/<%= collection.cover_path %>" style="max-height: 200px; border-radius: 4px; border: 1px solid #333;">
+                </div>
+            <% } %>
+
+            <label for="coverfile">Cover Image (optional)</label>
+            <input type="file" id="coverfile" name="coverfile" accept=".jpg,.jpeg,.png">
+
+            <% if (collection && collection.id) { %>
+                <hr>
+                <h3>Members</h3>
+                <p style="color: #aaa; font-size: 0.9rem;">
+                    Check books to include and set their reading order (1, 2, 3…).
+                    <% if (collection.kind === 'series') { %>
+                        Only novels are listed.
+                    <% } else { %>
+                        Only short stories are listed.
+                    <% } %>
+                </p>
+
+                <% if (eligibleBooks.length === 0) { %>
+                    <p><em>No eligible books yet. Upload <%= collection.kind === 'series' ? 'novels' : 'short stories' %> first.</em></p>
+                <% } else { %>
+                    <figure>
+                        <table role="grid">
+                            <thead>
+                                <tr>
+                                    <th>Include</th>
+                                    <th>Title</th>
+                                    <th>Position</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% eligibleBooks.forEach(function(book) {
+                                    const isMember = currentMembers.some(function(m) { return m.id === book.id; });
+                                    const pos = isMember ? book.position_in_collection : '';
+                                %>
+                                    <tr>
+                                        <td>
+                                            <input type="checkbox" name="member_<%= book.id %>" value="1" <%= isMember ? 'checked' : '' %>>
+                                        </td>
+                                        <td><%= book.title %></td>
+                                        <td>
+                                            <input type="number" name="position_<%= book.id %>" min="1" value="<%= pos %>" style="width: 4rem;">
+                                        </td>
+                                    </tr>
+                                <% }); %>
+                            </tbody>
+                        </table>
+                    </figure>
+                <% } %>
+            <% } %>
+
+            <div class="grid" style="margin-top: 1rem;">
+                <button type="submit" class="contrast"><%= collection && collection.id ? 'Save Collection' : 'Create & Add Members' %></button>
+                <a href="/author/collections" role="button" class="secondary outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+    <div></div>
+</article>
+
+<%- include('../partials/footer') %>

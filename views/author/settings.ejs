@@ -1,0 +1,82 @@
+<%- include('../partials/header') %>
+
+<article class="grid">
+    <div>
+        <hgroup>
+            <h1>Author Profile</h1>
+            <h2>Edit your public persona</h2>
+        </hgroup>
+
+        <% if (message) { %><p style="color: #8f8;"><%= message %></p><% } %>
+        <% if (error)   { %><p style="color: #f88;"><%= error   %></p><% } %>
+
+        <form action="/settings/update" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+            <div style="margin-bottom: 2rem; text-align: center;">
+                <% if (user.avatar_path) { %>
+                    <img src="/profiles/<%= user.avatar_path %>" style="width: 150px; height: 150px; border-radius: 50%; object-fit: cover; border: 2px solid #333;">
+                <% } else { %>
+                    <div style="width: 150px; height: 150px; border-radius: 50%; background: #333; display: inline-flex; align-items: center; justify-content: center; color: #fff;">
+                        No Avatar
+                    </div>
+                <% } %>
+            </div>
+
+            <label for="avatarfile">
+                Profile picture
+                <input type="file" id="avatarfile" name="avatarfile" accept=".jpg,.jpeg,.png">
+                <small>JPG or PNG.</small>
+            </label>
+
+            <label for="display_name">
+                Display name
+                <input type="text" id="display_name" name="display_name" value="<%= user.display_name || '' %>" placeholder="e.g. Eric Johnson">
+            </label>
+
+            <label for="headline">
+                Headline
+                <input type="text" id="headline" name="headline" value="<%= user.headline || '' %>" placeholder="e.g. Writer • Engineer">
+                <small>A short tagline shown under your name.</small>
+            </label>
+
+            <label for="location">
+                Location
+                <input type="text" id="location" name="location" value="<%= user.location || '' %>" placeholder="City, Country">
+            </label>
+
+            <label for="bio">
+                Biography
+                <textarea id="bio" name="bio" rows="6" placeholder="A few sentences about you..."><%= user.bio || '' %></textarea>
+            </label>
+
+            <label for="website_url">
+                Website (optional)
+                <input type="url" id="website_url" name="website_url" value="<%= user.website_url || '' %>" placeholder="https://example.com">
+            </label>
+
+            <label for="links_text">
+                Links (one per line)
+                <textarea id="links_text" name="links_text" rows="6" placeholder="GitHub | https://github.com/you&#10;LinkedIn | https://linkedin.com/in/you&#10;Instagram | https://instagram.com/you"><%= typeof linksText !== 'undefined' ? linksText : '' %></textarea>
+                <small>Format: <code>Label | https://...</code> per line. Plain text — no JSON.</small>
+            </label>
+
+            <label for="resumefile">
+                Resume (PDF, optional)
+                <input type="file" id="resumefile" name="resumefile" accept="application/pdf,.pdf">
+                <% if (user.resume_path) { %>
+                    <small>Current: <a href="/profiles/<%= user.resume_path %>" target="_blank" rel="noopener">View resume</a>. Upload again to replace.</small>
+                <% } else { %>
+                    <small>Upload a PDF; visitors will see a "Resume" link on your profile.</small>
+                <% } %>
+            </label>
+
+            <button type="submit" class="contrast">Save Profile</button>
+        </form>
+
+        <a href="/author" class="secondary">Cancel</a>
+    </div>
+    <div></div>
+</article>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,61 @@
+<%- include('../partials/header') %>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.css">
+<script src="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.js"></script>
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <hgroup style="margin-bottom: 0;">
+        <h1><%= project ? 'Edit Project' : 'New Project' %></h1>
+    </hgroup>
+    <a href="/author/projects" role="button" class="secondary outline">← Back to Projects</a>
+</div>
+
+<% if (typeof error !== 'undefined' && error) { %>
+    <p style="color: #d32f2f;"><%= error %></p>
+<% } %>
+
+<form action="<%= project ? '/author/projects/edit/' + project.id : '/author/projects/new' %>" method="post">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+    <label for="title">Title</label>
+    <input type="text" id="title" name="title" value="<%= project ? project.title : '' %>" required>
+
+    <label for="summary">Summary</label>
+    <textarea id="summary" name="summary" rows="2" placeholder="One or two sentences for the profile card."><%= project ? (project.summary || '') : '' %></textarea>
+
+    <label for="tech_tags_text">Tech tags (comma-separated)</label>
+    <input type="text" id="tech_tags_text" name="tech_tags_text" value="<%= typeof tagsText !== 'undefined' ? tagsText : '' %>" placeholder="Node.js, SQLite, Express">
+
+    <label for="repo_url">Repository URL (optional)</label>
+    <input type="url" id="repo_url" name="repo_url" value="<%= project && project.repo_url ? project.repo_url : '' %>" placeholder="https://github.com/you/vellum">
+
+    <label for="demo_url">Demo URL (optional)</label>
+    <input type="url" id="demo_url" name="demo_url" value="<%= project && project.demo_url ? project.demo_url : '' %>" placeholder="https://example.com">
+
+    <label for="content_md">Project write-up</label>
+    <textarea id="content_md" name="content_md"><%= project ? (project.content_md || '') : '' %></textarea>
+    <small>Markdown supported. Use fenced code blocks for snippets.</small>
+
+    <div style="display: flex; align-items: center; gap: 1rem; margin-top: 1rem;">
+        <label style="display: flex; align-items: center; gap: 0.5rem; margin: 0;">
+            <input type="checkbox" name="published" value="1" <%= project && project.published ? 'checked' : '' %>>
+            Publish on public profile
+        </label>
+        <button type="submit" class="contrast">Save</button>
+    </div>
+</form>
+
+<script>
+  const easyMDE = new EasyMDE({
+    element: document.getElementById('content_md'),
+    autosave: {
+      enabled: true,
+      uniqueId: 'project-<%= project ? project.id : "new" %>',
+      delay: 3000
+    },
+    spellChecker: false,
+    placeholder: 'Explain the project, architecture, and paste code in fenced blocks...'
+  });
+</script>
+
+<%- include('../partials/footer') %>

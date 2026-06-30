@@ -1,0 +1,30 @@
+<%- include('../partials/header') %>
+
+<article>
+    <hgroup>
+        <h1>Join Vellum</h1>
+        <h2>Create your Author identity</h2>
+    </hgroup>
+
+    <form action="/auth/register" method="post">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label for="username">
+            Username
+            <input type="text" id="username" name="username" autocomplete="username" required>
+        </label>
+
+        <label for="password">
+            Password
+            <input type="password" id="password" name="password" autocomplete="new-password" required>
+            <small>Make it memorable. There is no password reset.</small>
+        </label>
+        <label for="token">
+            Invitation Token
+            <input type="text" id="token" name="token" placeholder="Enter your invite token" required>
+        </label>
+
+        <button type="submit">Create Account</button>
+    </form>
+</article>
+
+<%- include('../partials/footer') %>

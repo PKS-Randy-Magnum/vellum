@@ -1,0 +1,109 @@
+<%- include('../partials/header') %>
+
+<article class="grid">
+    <div>
+        <hgroup>
+            <h1>Edit Book Details</h1>
+            <h2>Update metadata for "<%= book.title %>"</h2>
+        </hgroup>
+
+        <% if (error) { %>
+            <article style="background-color: #ffe6e6; color: #d32f2f; border-color: #d32f2f;">
+                <strong>Error:</strong> <%= error %>
+            </article>
+        <% } %>
+
+        <form action="/author/edit/<%= book.id %>" method="post" enctype="multipart/form-data" id="edit-form">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            
+            <label for="title">Book Title</label>
+            <input type="text" id="title" name="title" value="<%= book.title %>" required>
+
+            <label for="work_type">Work Type</label>
+            <select id="work_type" name="work_type" required>
+                <option value="novel" <%= (book.work_type || 'novel') === 'novel' ? 'selected' : '' %>>Novel</option>
+                <option value="short_story" <%= book.work_type === 'short_story' ? 'selected' : '' %>>Short story</option>
+            </select>
+
+            <label for="description">Description (optional)</label>
+            <textarea id="description" name="description" rows="3"><%= book.description || '' %></textarea>
+
+            <label>Current Cover</label>
+            <% if (book.cover_path) { %>
+                <div style="margin-bottom: 1rem;">
+                    <img src="/covers/<%= book.cover_path %>" style="max-height: 200px; border-radius: 4px; border: 1px solid #333;">
+                </div>
+            <% } else { %>
+                <p><em>No cover currently set.</em></p>
+            <% } %>
+
+            <label for="coverfile">
+                Upload New Cover (Optional)
+                <input type="file" id="coverfile" name="coverfile" accept=".jpg,.jpeg,.png">
+                <small>Uploading a new file will replace the current cover.</small>
+            </label>
+
+            <hr>
+
+            <label for="collection_id">Collection (optional)</label>
+            <select id="collection_id" name="collection_id">
+                <option value="">— Standalone —</option>
+                <% (collections || []).forEach(function(col) { %>
+                    <option value="<%= col.id %>" data-kind="<%= col.kind %>" <%= book.collection_id == col.id ? 'selected' : '' %>>
+                        <%= col.title %> (<%= col.kind === 'series' ? 'Series' : 'Anthology' %>)
+                    </option>
+                <% }); %>
+            </select>
+            <small>Or manage members in <a href="/author/collections">Collections</a>.</small>
+
+            <label for="position_in_collection" id="position-label">Position in collection</label>
+            <input type="number" id="position_in_collection" name="position_in_collection" min="1" value="<%= book.position_in_collection || '' %>" style="width: 6rem;">
+
+            <div class="grid">
+                <button type="submit" class="contrast">Save Changes</button>
+                <a href="/author" role="button" class="secondary outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+    <div></div>
+</article>
+
+<script>
+(function() {
+    const workType = document.getElementById('work_type');
+    const collectionSelect = document.getElementById('collection_id');
+    const positionInput = document.getElementById('position_in_collection');
+    const positionLabel = document.getElementById('position-label');
+
+    function expectedKind() {
+        return workType.value === 'novel' ? 'series' : 'anthology';
+    }
+
+    function refreshCollectionOptions() {
+        const kind = expectedKind();
+        Array.from(collectionSelect.options).forEach(function(opt, i) {
+            if (i === 0) return;
+            const match = opt.getAttribute('data-kind') === kind;
+            opt.hidden = !match;
+            opt.disabled = !match;
+        });
+        if (collectionSelect.selectedOptions[0] && collectionSelect.selectedOptions[0].disabled) {
+            collectionSelect.value = '';
+        }
+        togglePosition();
+    }
+
+    function togglePosition() {
+        const show = collectionSelect.value !== '';
+        positionInput.style.display = show ? '' : 'none';
+        positionLabel.style.display = show ? '' : 'none';
+        positionInput.required = show;
+    }
+
+    workType.addEventListener('change', refreshCollectionOptions);
+    collectionSelect.addEventListener('change', togglePosition);
+    refreshCollectionOptions();
+})();
+</script>
+
+<%- include('../partials/footer') %>

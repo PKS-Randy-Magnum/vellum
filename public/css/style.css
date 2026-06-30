@@ -1,0 +1,98 @@
+/* Vellum: Barebones Publishing Styles */
+
+/* --- Library Shelves (Horizontal Scrolling) --- */
+.shelf-row {
+  display: flex;
+  gap: 1.5rem;
+  overflow-x: auto;
+  padding-bottom: 1.5rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pico-primary) var(--pico-card-background-color);
+}
+
+.shelf-row::-webkit-scrollbar {
+  height: 8px;
+}
+
+.shelf-row::-webkit-scrollbar-track {
+  background: var(--pico-card-background-color);
+}
+
+.shelf-row::-webkit-scrollbar-thumb {
+  background-color: var(--pico-primary);
+  border-radius: 4px;
+}
+
+.book-card-mini {
+  transition: transform 0.2s ease;
+}
+
+.book-card-mini:hover {
+  transform: translateY(-5px);
+}
+
+/* --- Reader Interface (The "Vellum" View) --- */
+#viewer {
+  height: 80vh;
+  background-color: #fff; /* EPUBs usually expect white backgrounds */
+  color: #000;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+  margin-bottom: 1rem;
+  position: relative;
+}
+
+/* Navigation Arrows within Reader */
+.arrow {
+  position: absolute;
+  top: 50%;
+  margin-top: -32px;
+  font-size: 64px;
+  color: #E2E2E2;
+  font-family: arial, sans-serif;
+  font-weight: bold;
+  cursor: pointer;
+  user-select: none;
+  z-index: 10;
+}
+
+.arrow:hover {
+  color: #777;
+}
+
+.arrow:active {
+  color: #000;
+}
+
+#prev { left: 10px; }
+#next { right: 10px; }
+
+/* Inklings (Comments Sidebar) */
+.inkling-card {
+  border-left: 3px solid var(--pico-primary);
+  padding-left: 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+
+.inkling-quote {
+  font-family: serif;
+  font-style: italic;
+  color: #888;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px dashed #444;
+  padding-bottom: 0.25rem;
+}
+
+/* --- Profile Avatars --- */
+.avatar-circle {
+  width: 150px; 
+  height: 150px; 
+  border-radius: 50%; 
+  object-fit: cover; 
+  border: 4px solid var(--pico-card-background-color);
+}
+
+/* --- Utility --- */
+.text-muted {
+  color: #6c757d;
+}

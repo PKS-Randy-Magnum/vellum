@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= book.title %></title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.slate.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.5/jszip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/epubjs/dist/epub.min.js"></script>
+    
+    <style>
+        /* --- Compact Layout --- */
+        body { margin: 0; height: 100vh; display: flex; flex-direction: column; background: #111; overflow: hidden; }
+        
+        /* Public Mode Overrides */
+        body.public-mode #sidebar { display: none !important; }
+        body.public-mode #viewer { width: 100% !important; }
+
+        #reader-toolbar { 
+            height: 40px; padding: 0 1rem; display: flex; justify-content: space-between; align-items: center; 
+            background: #000; border-bottom: 1px solid #333; font-size: 0.9rem;
+        }
+
+        .layout-container { display: flex; flex-grow: 1; height: calc(100vh - 40px); }
+        
+        #viewer { width: 75%; height: 100%; background: #1a1a1a; }
+        
+        /* --- Sidebar & Comments --- */
+        #sidebar { 
+            width: 25%; min-width: 300px; 
+            border-left: 1px solid #333; background: #0d0d0d; 
+            display: flex; flex-direction: column; 
+        }
+        #inklings-header { padding: 0.5rem; border-bottom: 1px solid #333; font-size: 0.8rem; font-weight: bold; background: #151515; color: #888; text-transform: uppercase; letter-spacing: 1px;}
+        #inklings-list { flex-grow: 1; overflow-y: auto; padding: 0.25rem; }
+
+        /* Ultra Compact Comment Cards */
+        .inkling { 
+            background: transparent; 
+            padding: 2px 0 2px 8px;
+            margin-bottom: 4px; 
+            border-left: 1px solid #333;
+        }
+        
+        .inkling-meta { 
+            font-size: 0.75rem; color: #888; display: flex; align-items: center; gap: 6px; 
+            cursor: pointer;
+            padding: 2px 0;
+        }
+        .inkling-meta:hover { color: #bbb; }
+        .username { font-weight: bold; color: #aaa; }
+        .toggle-btn { font-family: monospace; color: #666; font-size: 0.9rem; }
+
+        .inkling-body { display: block; padding-left: 4px; }
+
+        .inkling.collapsed .inkling-body { display: none; }
+        .inkling.collapsed .toggle-btn::after { content: "+"; }
+        .inkling:not(.collapsed) .toggle-btn::after { content: "−"; }
+
+        .inkling-quote { 
+            font-size: 0.7rem; color: #666; font-style: italic; 
+            border-left: 2px solid #b59f3b; padding-left: 4px; margin: 2px 0;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
+            opacity: 0.8;
+        }
+        
+        .inkling-content { font-size: 0.8rem; color: #ddd; margin-bottom: 2px; line-height: 1.2; }
+        
+        .actions { display: flex; gap: 8px; font-size: 0.65rem; margin-top: 2px; opacity: 0.7; }
+        .action-btn { cursor: pointer; color: #666; text-decoration: none; }
+        .action-btn:hover { text-decoration: underline; color: #999; opacity: 1; }
+        .delete-btn { color: #632026; }
+        .delete-btn:hover { color: #ff4d4d; }
+
+        .replies { margin-top: 2px; }
+        
+        ::selection { background: #b59f3b; color: #000; }
+        
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+        ::-webkit-scrollbar-track { background: #0d0d0d; }
+
+        .spread-btn.active { border-color: #b59f3b; color: #e8d9a0; }
+    </style>
+</head>
+<body class="<%= typeof isPublic !== 'undefined' && isPublic ? 'public-mode' : '' %>">
+
+    <nav id="reader-toolbar">
+        <div>
+            <% if (typeof isPublic !== 'undefined' && isPublic) { %>
+                <a href="/" class="secondary" style="text-decoration: none;">&larr; Exit to Public Library</a>
+            <% } else { %>
+                <a href="/archive" class="secondary" style="text-decoration: none;">&larr; Exit to Archive</a>
+            <% } %>
+            <strong style="margin-left: 1rem;"><%= book.title %></strong>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.35rem;">
+            <span style="font-size: 0.7rem; color: #666; margin-right: 0.15rem;">Layout</span>
+            <button type="button" id="btn-spread-auto" onclick="setSpread('auto')" class="outline contrast spread-btn" style="padding: 2px 8px; font-size: 0.75rem;">Auto</button>
+            <button type="button" id="btn-spread-none" onclick="setSpread('none')" class="outline contrast spread-btn" style="padding: 2px 8px; font-size: 0.75rem;">1 page</button>
+            <button type="button" id="btn-spread-always" onclick="setSpread('always')" class="outline contrast spread-btn" style="padding: 2px 8px; font-size: 0.75rem;">2 pages</button>
+            <span style="width: 1px; height: 1rem; background: #333; margin: 0 0.25rem;"></span>
+            <button type="button" onclick="prevPage()" class="outline contrast" style="padding: 2px 8px; font-size: 0.8rem;">Prev</button>
+            <button type="button" onclick="nextPage()" class="outline contrast" style="padding: 2px 8px; font-size: 0.8rem;">Next</button>
+        </div>
+    </nav>
+
+    <div class="layout-container">
+        <div id="viewer"></div>
+        <aside id="sidebar">
+            <div id="inklings-header">Discussion</div>
+            <div id="inklings-list"></div>
+        </aside>
+    </div>
+
+    <script>
+        // --- 1. Init Book ---
+        const SPREAD_KEY = 'vellum_reader_spread';
+        const MIN_SPREAD_WIDTH = 760;
+        const THEME_TEXT = '#d1d1d1';
+        const THEME_BG = '#1a1a1a';
+        const THEME_LINK = '#9ec5fe';
+
+        function getStoredSpread() {
+            const v = localStorage.getItem(SPREAD_KEY);
+            return (v === 'none' || v === 'always' || v === 'auto') ? v : 'auto';
+        }
+
+        function effectiveSpread(pref) {
+            if (pref !== 'auto') return pref;
+            if (window.matchMedia('(max-width: 768px)').matches) return 'none';
+            return 'auto';
+        }
+
+        function updateSpreadButtons(pref) {
+            ['auto', 'none', 'always'].forEach(mode => {
+                const btn = document.getElementById('btn-spread-' + mode);
+                if (btn) btn.classList.toggle('active', pref === mode);
+            });
+        }
+
+        window.setSpread = function(pref) {
+            localStorage.setItem(SPREAD_KEY, pref);
+            rendition.spread(effectiveSpread(pref));
+            updateSpreadButtons(pref);
+        };
+
+        var spreadPref = getStoredSpread();
+        var book = ePub("/uploads/<%= book.filepath %>");
+        var rendition = book.renderTo("viewer", {
+            width: "100%",
+            height: "100%",
+            flow: "paginated",
+            spread: effectiveSpread(spreadPref),
+            minSpreadWidth: MIN_SPREAD_WIDTH
+        });
+
+        rendition.themes.register("dark", {
+            body: { color: THEME_TEXT, background: THEME_BG },
+            html: { color: THEME_TEXT, background: THEME_BG }
+        });
+
+        function applyDarkTheme() {
+            rendition.themes.override('color', THEME_TEXT, true);
+            rendition.themes.override('background', THEME_BG, true);
+            rendition.themes.override('background-color', THEME_BG, true);
+            rendition.themes.default({
+                'html, body': {
+                    color: THEME_TEXT + ' !important',
+                    background: THEME_BG + ' !important',
+                    'background-color': THEME_BG + ' !important'
+                },
+                'p, div, li, blockquote, span, td, th': {
+                    color: THEME_TEXT + ' !important'
+                },
+                'a, a:visited': {
+                    color: THEME_LINK + ' !important'
+                }
+            });
+            rendition.themes.select('dark');
+        }
+
+        rendition.on('rendered', applyDarkTheme);
+        rendition.display();
+        book.ready.then(() => {
+            applyDarkTheme();
+            updateSpreadButtons(spreadPref);
+        });
+
+        window.addEventListener('resize', () => {
+            if (getStoredSpread() === 'auto') {
+                rendition.spread(effectiveSpread('auto'));
+            }
+        });
+
+        function nextPage() { rendition.next(); }
+        function prevPage() { rendition.prev(); }
+
+        document.addEventListener("keyup", (e) => {
+            if (e.key == "ArrowLeft") prevPage();
+            if (e.key == "ArrowRight") nextPage();
+        });
+
+        // --- 2. Comment Logic ---
+        const comments = <%- JSON.stringify(comments) %>; 
+        const currentUserId = <%= currentUser ? currentUser.id : 'null' %>; 
+        const listEl = document.getElementById('inklings-list');
+
+        function renderComments() {
+            listEl.innerHTML = '';
+            const roots = comments.filter(c => !c.parent_id);
+            roots.forEach(c => listEl.appendChild(createCommentEl(c)));
+        }
+
+        function createCommentEl(c) {
+            const div = document.createElement('div');
+            div.className = 'inkling';
+            div.id = `comment-${c.id}`;
+
+            // --- SAFE: Build meta line ---
+            const meta = document.createElement('div');
+            meta.className = 'inkling-meta';
+            meta.onclick = () => toggleCollapse(c.id);
+            const toggle = document.createElement('span');
+            toggle.className = 'toggle-btn';
+            const uname = document.createElement('span');
+            uname.className = 'username';
+            uname.textContent = c.username; // safe
+            meta.appendChild(toggle);
+            meta.appendChild(uname);
+
+            // --- SAFE: Build body ---
+            const body = document.createElement('div');
+            body.className = 'inkling-body';
+            body.id = `body-${c.id}`;
+
+            // Quote block (safe textContent)
+            if (c.quote) {
+                const quote = document.createElement('div');
+                quote.className = 'inkling-quote';
+                quote.textContent = `"${c.quote}"`; // safe
+                body.appendChild(quote);
+            }
+
+            // Content (safe textContent)
+            const content = document.createElement('div');
+            content.className = 'inkling-content';
+            content.textContent = c.content; // safe
+            body.appendChild(content);
+
+            // Actions
+            const actions = document.createElement('div');
+            actions.className = 'actions';
+
+            const replyBtn = document.createElement('span');
+            replyBtn.className = 'action-btn';
+            replyBtn.textContent = 'Reply';
+            replyBtn.onclick = () => replyTo(c.id);
+            actions.appendChild(replyBtn);
+
+            if (c.cfi_range) {
+                const jumpBtn = document.createElement('span');
+                jumpBtn.className = 'action-btn';
+                jumpBtn.textContent = 'Jump';
+                jumpBtn.onclick = () => jumpTo(c.cfi_range);
+                actions.appendChild(jumpBtn);
+            }
+
+            if (c.user_id === currentUserId) {
+                const delBtn = document.createElement('span');
+                delBtn.className = 'action-btn delete-btn';
+                delBtn.textContent = 'Del';
+                delBtn.onclick = () => deleteComment(c.id);
+                actions.appendChild(delBtn);
+            }
+
+            body.appendChild(actions);
+
+            // Replies container
+            const replies = document.createElement('div');
+            replies.className = 'replies';
+            replies.id = `replies-${c.id}`;
+            body.appendChild(replies);
+
+            div.appendChild(meta);
+            div.appendChild(body);
+
+            // Render children
+            const children = comments.filter(child => child.parent_id === c.id);
+            children.forEach(child => replies.appendChild(createCommentEl(child)));
+
+            return div;
+        }
+
+        // --- 3. Interaction Logic ---
+        window.toggleCollapse = function(id) {
+            const el = document.getElementById(`comment-${id}`);
+            el.classList.toggle('collapsed');
+        }
+
+        <% if (typeof isPublic === 'undefined' || !isPublic) { %>
+            rendition.on('selected', function(cfiRange, contents) {
+                book.getRange(cfiRange).then(range => {
+                    const quoteText = range.toString();
+                    contents.window.getSelection().removeAllRanges();
+                    const text = prompt(`Comment on: "${quoteText.substring(0, 20)}..."`);
+                    if (text) {
+                        rendition.annotations.add("highlight", cfiRange);
+                        postComment(cfiRange, text, null, quoteText);
+                    }
+                });
+            });
+        <% } %>
+
+        window.jumpTo = function(cfi) { rendition.display(cfi); };
+
+        window.replyTo = function(parentId) {
+            const text = prompt("Reply to this thread:");
+            if (text) postComment(null, text, parentId, null);
+        };
+
+        window.deleteComment = function(id) {
+            if(!confirm("Delete?")) return;
+            fetch(`/read/<%= book.id %>/comment/${id}`, { method: 'DELETE' })
+            .then(res => {
+                if(res.ok) {
+                    const idx = comments.findIndex(c => c.id === id);
+                    if (idx > -1) {
+                        if(comments[idx].cfi_range) {
+                            rendition.annotations.remove(comments[idx].cfi_range, "highlight");
+                        }
+                        comments.splice(idx, 1);
+                    }
+                    renderComments(); 
+                } else {
+                    alert("Err");
+                }
+            });
+        };
+
+        function postComment(cfiRange, content, parentId, quote) {
+            fetch('/read/<%= book.id %>/comment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ cfiRange, content, parentId, quote })
+            })
+            .then(res => res.json())
+            .then(newComment => {
+                comments.push(newComment);
+                renderComments();
+            });
+        }
+
+        book.ready.then(() => {
+            renderComments();
+            comments.forEach(c => {
+                if(c.cfi_range) rendition.annotations.add("highlight", c.cfi_range);
+            });
+        });
+    </script>
+</body>
+</html>

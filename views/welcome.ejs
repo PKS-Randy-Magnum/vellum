@@ -1,0 +1,33 @@
+<%- include('partials/header') %>
+
+<article class="welcome" style="max-width: 760px; margin: 1rem auto;">
+  <% if (welcomeHtml && welcomeHtml.trim()) { %>
+    <%- welcomeHtml %>
+  <% } else { %>
+    <h1>Welcome</h1>
+    <p>
+      The welcome page hasn't been written yet. Create a markdown file at
+      <code>/var/lib/vellum/welcome.md</code> and it will appear here.
+    </p>
+  <% } %>
+</article>
+
+<% if (typeof showEditHint !== 'undefined' && showEditHint) { %>
+  <p class="welcome-edit-hint" style="max-width: 760px; margin: 0 auto 2rem;">
+    <small>Edit: <code>/var/lib/vellum/welcome.md</code></small>
+  </p>
+<% } %>
+
+<style>
+  .welcome h1 { margin-top: 0; }
+  .welcome h2 { margin-top: 2rem; }
+  .welcome h3 { margin-top: 1.5rem; }
+  .welcome p  { line-height: 1.6; color: #ccc; }
+  .welcome ul { line-height: 1.7; color: #ccc; }
+  .welcome code { background: #1d1d1d; padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.9em; }
+  .welcome hr { border: none; border-top: 1px solid var(--pico-muted-border-color); margin: 2rem 0; }
+  .welcome em { color: #888; }
+  .welcome-edit-hint { color: #666; text-align: center; }
+</style>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,90 @@
+<%- include('partials/header') %>
+
+<hgroup>
+    <h1>Public Library</h1>
+    <h2>Browse by Author</h2>
+</hgroup>
+
+<div id="library-shelves">
+    <% const authors = Object.keys(shelves); %>
+
+    <% if (authors.length === 0) { %>
+        <p>The library is currently empty.</p>
+    <% } %>
+
+    <% authors.forEach(function(author) { %>
+        <div class="shelf-unit" data-author="<%= author.toLowerCase() %>" style="margin-bottom: 3rem;">
+
+            <div style="border-bottom: 1px solid #333; margin-bottom: 1rem; padding-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: baseline;">
+                <h3 style="margin: 0; font-size: 1.5rem;">
+                    <a href="/u/<%= author %>" style="text-decoration: none; color: var(--pico-primary);"><%= author %></a>
+                </h3>
+                <small style="color: #666;"><%= shelves[author].books.length %> works &bull; <a href="/u/<%= author %>/blog" style="color: #666;"><%= shelves[author].posts.length %> posts</a></small>
+            </div>
+
+            <% if (shelves[author].books.length > 0) { %>
+                <div class="shelf-row" style="display: flex; gap: 1.5rem; overflow-x: auto; padding-bottom: 1rem;">
+                    <% shelves[author].books.forEach(function(book) { %>
+                        <div class="book-card-mini" style="min-width: 160px; max-width: 160px;">
+                            <a href="/read/<%= book.id %>?mode=public" style="text-decoration: none; color: inherit;">
+                                <div style="height: 220px; background: #111; border: 1px solid #333; margin-bottom: 0.5rem; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 4px;">
+                                    <% if (book.cover_path) { %>
+                                        <img src="/covers/<%= book.cover_path %>" style="height: 100%; width: 100%; object-fit: cover;">
+                                    <% } else { %>
+                                        <span style="font-size: 0.8rem; color: #555;">No Cover</span>
+                                    <% } %>
+                                </div>
+                                <div style="font-weight: bold; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                    <%= book.title %>
+                                </div>
+                            </a>
+                        </div>
+                    <% }); %>
+                </div>
+            <% } %>
+
+            <% if (shelves[author].posts.length > 0) { %>
+                <div style="margin-top: 0.5rem;">
+                    <small style="color: #666;">Recent Posts:</small>
+                    <ul style="margin: 0.25rem 0 0 0; padding-left: 1rem;">
+                        <% shelves[author].posts.slice(0, 3).forEach(function(post) { %>
+                            <li>
+                                <a href="/u/<%= author %>/blog/<%= post.slug %>" style="font-size: 0.9rem;">
+                                    <%= post.title %>
+                                </a>
+                                <small style="color: #666;"> — <%= new Date(post.created_at).toLocaleDateString() %></small>
+                            </li>
+                        <% }); %>
+                        <% if (shelves[author].posts.length > 3) { %>
+                            <li><a href="/u/<%= author %>/blog" style="font-size: 0.9rem; color: #666;">View all posts →</a></li>
+                        <% } %>
+                    </ul>
+                </div>
+            <% } %>
+
+        </div>
+    <% }); %>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const searchInput = document.getElementById('shelf-search');
+        const shelves = document.querySelectorAll('.shelf-unit');
+
+        if (searchInput) {
+            searchInput.addEventListener('input', function(e) {
+                const filterText = e.target.value.toLowerCase();
+                shelves.forEach(shelf => {
+                    const authorName = shelf.getAttribute('data-author');
+                    if (authorName && authorName.includes(filterText)) {
+                        shelf.style.display = "";
+                    } else {
+                        shelf.style.display = "none";
+                    }
+                });
+            });
+        }
+    });
+</script>
+
+<%- include('partials/footer') %>

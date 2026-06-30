@@ -1,0 +1,19 @@
+<%- include('../partials/header') %>
+
+<hgroup>
+    <h1><%= author.username %>'s Blog</h1>
+    <h2><%= posts.length %> post<%= posts.length !== 1 ? 's' : '' %></h2>
+</hgroup>
+
+<% if (posts.length === 0) { %>
+    <p>No posts yet.</p>
+<% } else { %>
+    <% posts.forEach(function(post) { %>
+        <article>
+            <h3><a href="/u/<%= author.username %>/blog/<%= post.slug %>"><%= post.title %></a></h3>
+            <small><%= new Date(post.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) %></small>
+        </article>
+    <% }); %>
+<% } %>
+
+<%- include('../partials/footer') %>

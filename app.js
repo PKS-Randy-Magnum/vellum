@@ -1,0 +1,68 @@
+require('dotenv').config();
+const express = require('express');
+const session = require('express-session');
+const SQLiteStore = require('connect-sqlite3')(session);
+const passport = require('passport');
+const path = require('path');
+const paths = require('./config/paths');
+const { ensureCsrfToken, createRateLimiter } = require('./middleware/security');
+const app = express();
+
+app.set('view engine', 'ejs');
+app.use(express.static('public'));
+
+// Serve persistent user content from the central data directory.
+app.use('/uploads', express.static(paths.UPLOADS_DIR));
+app.use('/covers', express.static(paths.COVERS_DIR));
+app.use('/profiles', express.static(paths.PROFILES_DIR));
+
+app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
+
+// Session store lives next to the main DB so weekly backups capture both.
+app.use(session({
+    store: new SQLiteStore({
+        db: paths.SESSIONS_FILE,
+        dir: paths.DB_DIR
+    }),
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: { maxAge: 30 * 24 * 60 * 60 * 1000 } // 30 Days
+}));
+
+app.use(passport.authenticate('session'));
+
+// --- 4. Global Variables ---
+// Makes 'user' available to all HTML templates (for the Navbar)
+app.use((req, res, next) => {
+    res.locals.user = req.user;
+    res.locals.page = req.path.split('/')[1] || 'welcome';
+    res.locals.path = req.path;
+    next();
+});
+
+// --- 4b. CSRF token for HTML forms ---
+app.use(ensureCsrfToken);
+
+// --- 4c. Rate limiting (lightweight) ---
+const authLimiter = createRateLimiter({ windowMs: 60_000, max: 20 });
+app.use('/auth/login', authLimiter);
+app.use('/auth/register', authLimiter);
+
+// --- 5. Routes ---
+// We will create these files in the NEXT step.
+// The app will not start until these exist.
+app.use('/', require('./routes/index'));          // Public Library
+app.use('/archive', require('./routes/archive')); // Member Archive
+app.use('/auth', require('./routes/auth'));       // Login/Register
+app.use('/author', require('./routes/author'));   // Dashboard
+app.use('/settings', require('./routes/settings')); // Settings & Profile
+app.use('/read', require('./routes/read'));       // Reader
+app.use('/', require('./routes/blog'));
+app.use('/', require('./routes/projects'));
+
+// --- 6. Start Server ---
+app.listen(3000, () => {
+    console.log('Vellum Server Online: Port 3000');
+});

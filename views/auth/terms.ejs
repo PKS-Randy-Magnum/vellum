@@ -1,0 +1,32 @@
+<%- include('../partials/header') %>
+
+<article>
+    <header><strong>Terms & Conditions of Membership</strong></header>
+    
+    <div style="height: 400px; overflow-y: scroll; border: 1px solid #444; padding: 1rem; margin-bottom: 1rem; background: #222; color: #ddd;">
+        <p><strong>1. Rights of Access and Reproduction:</strong> The owner of Vellum and Vellum subsidiaries will have perpetual rights of access and reproduction for all published work on this website in its current form. This excludes any IP based on the published work and refers only to the work virtually published to the site.</p>
+        
+        <p><strong>2. Content Restrictions:</strong> No pornography is permitted on Vellum.</p>
+        
+        <p><strong>3. Political Neutrality:</strong> No political propaganda is permitted.</p>
+        
+        <p><strong>4. Free Access Policy:</strong> No requiring payment to access the published contents of Vellum. This platform is FOSS-minded; you cannot monetize access within this ecosystem.</p>
+        
+        <p><strong>5. Governance:</strong> All rule interpretation is left up to the owner/creator of Vellum.</p>
+        
+        <p><strong>6. Severability:</strong> If any part of this agreement is deemed in violation of legal rules, then only that specific portion will be deemed unenforceable. The remainder remains in effect.</p>
+        
+        <p><strong>7. Age Requirement:</strong> User must be 18 years or older to register.</p>
+    </div>
+
+    <form action="/auth/terms" method="post">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label>
+            <input type="checkbox" name="agree" required>
+            I have read and agree to the Terms & Conditions above. I am 18 years of age or older.
+        </label>
+        <button type="submit" class="contrast">Accept & Continue</button>
+    </form>
+</article>
+
+<%- include('../partials/footer') %>

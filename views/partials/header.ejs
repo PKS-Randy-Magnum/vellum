@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vellum | <%= typeof title !== 'undefined' ? title : 'Archive' %></title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.slate.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        :root { --pico-font-size: 100%; }
+        nav { border-bottom: 1px solid var(--pico-muted-border-color); padding-bottom: 1rem; margin-bottom: 2rem; }
+        .book-card { padding: 1rem; border: 1px solid var(--pico-muted-border-color); border-radius: 8px; margin-bottom: 1rem; }
+        .cover-img { max-height: 200px; width: auto; display: block; margin: 0 auto 1rem; }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <nav>
+            <ul>
+                <li><strong><a href="/" class="contrast">Vellum</a></strong></li>
+            </ul>
+            <ul>
+                <li>
+                    <a href="/" class="<%= (typeof path !== 'undefined' && path === '/') ? 'contrast' : 'secondary' %>">
+                        Welcome
+                    </a>
+                </li>
+                <li>
+                    <a href="/authors" class="<%= page === 'authors' ? 'contrast' : 'secondary' %>">
+                        Authors
+                    </a>
+                </li>
+                <li>
+                    <a href="/library" class="<%= page === 'library' ? 'contrast' : 'secondary' %>">
+                        Public Library
+                    </a>
+                </li>
+
+                <% if (user) { %>
+                    <li>
+                        <a href="/archive" class="<%= page === 'archive' ? 'contrast' : 'secondary' %>">
+                            Member Archive
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/author" class="<%= page === 'author' ? 'contrast' : 'secondary' %>">
+                            Dashboard
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/settings" class="<%= page === 'settings' ? 'contrast' : 'secondary' %>">
+                            Settings
+                        </a>
+                    </li>
+                    <li>
+                        <form action="/auth/logout" method="POST" style="margin: 0;">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <button type="submit" class="outline contrast" style="padding: 0.2rem 1rem; font-size: 0.8rem;">
+                                Logout
+                            </button>
+                        </form>
+                    </li>
+                <% } else { %>
+                    <li><a href="/auth/login" role="button">Login</a></li>
+                <% } %>
+            </ul>
+        </nav>

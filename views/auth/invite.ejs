@@ -1,0 +1,20 @@
+<%- include('../partials/header') %>
+<article class="grid">
+    <div>
+        <hgroup>
+            <h1>Invitation Only</h1>
+            <h2>Enter your access token to join Vellum.</h2>
+        </hgroup>
+        <% if (typeof error !== 'undefined' && error) { %>
+            <article style="background-color: #ffcccb; color: #b71c1c; padding: 1rem;"><%= error %></article>
+        <% } %>
+        <form action="/auth/invite" method="post">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="text" name="token" placeholder="Enter Token (e.g. a1b2c3d4)" required>
+            <button type="submit" class="contrast">Verify Token</button>
+        </form>
+        <small>Don't have a token? Contact an administrator.</small>
+    </div>
+    <div></div>
+</article>
+<%- include('../partials/footer') %>

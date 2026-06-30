@@ -1,0 +1,95 @@
+<%- include('../partials/header') %>
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <hgroup style="margin-bottom: 0;">
+        <h1>Author Dashboard</h1>
+        <h2>Manage your works and profile</h2>
+    </hgroup>
+    <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+        <a href="/settings" role="button" class="secondary outline">Edit Profile</a>
+        <a href="/author/posts" role="button" class="secondary outline">Manage Posts</a>
+        <a href="/author/projects" role="button" class="secondary outline">Manage Projects</a>
+        <a href="/author/collections" role="button" class="secondary outline">Manage Collections</a>
+        <a href="/author/upload" role="button" class="contrast">Upload New Book</a>
+    </div>
+</div>
+
+<div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.5rem;">
+    <% const filters = [
+        { key: 'all', label: 'All' },
+        { key: 'novel', label: 'Novels' },
+        { key: 'short_story', label: 'Short stories' },
+        { key: 'in_collection', label: 'In a collection' },
+        { key: 'standalone', label: 'Standalone' }
+    ]; %>
+    <% filters.forEach(function(f) { %>
+        <a href="/author?filter=<%= f.key %>"
+           role="button"
+           class="<%= filter === f.key ? 'contrast' : 'secondary outline' %>"
+           style="padding: 0.25rem 0.75rem; font-size: 0.85rem;">
+            <%= f.label %>
+        </a>
+    <% }); %>
+</div>
+
+<figure>
+    <table role="grid">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Type</th>
+                <th>Collection</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            <% if (books.length === 0) { %>
+                <tr>
+                    <td colspan="6"><em>No books match this filter.</em></td>
+                </tr>
+            <% } %>
+            <% books.forEach(function(book) { %>
+                <tr>
+                    <td><%= book.title %></td>
+                    <td><%= book.work_type === 'short_story' ? 'Short story' : 'Novel' %></td>
+                    <td>
+                        <% if (book.collection_title) { %>
+                            <%= book.collection_title %>
+                            <% if (book.position_in_collection) { %>
+                                <small style="color: #888;">(#<%= book.position_in_collection %>)</small>
+                            <% } %>
+                        <% } else { %>
+                            <span style="color: #888;">—</span>
+                        <% } %>
+                    </td>
+                    <td><%= new Date(book.created_at).toLocaleDateString() %></td>
+                    <td>
+                        <% if (book.published) { %>
+                            <span style="color: #4CAF50; font-weight: bold;">● Public</span>
+                        <% } else { %>
+                            <span style="color: #FFC107; font-weight: bold;">● Draft</span>
+                        <% } %>
+                    </td>
+                    <td style="display: flex; gap: 10px;">
+                        <a href="/read/<%= book.id %>" role="button" class="outline contrast" style="padding: 2px 10px; font-size: 0.8rem;">View</a>
+                        <a href="/author/edit/<%= book.id %>" role="button" class="outline secondary" style="padding: 2px 10px; font-size: 0.8rem;">Edit</a>
+                        <form action="/author/toggle-publish/<%= book.id %>" method="post" style="margin: 0;">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <button type="submit" class="outline <%= book.published ? 'secondary' : 'primary' %>" style="padding: 2px 10px; font-size: 0.8rem;">
+                                <%= book.published ? 'Unpublish' : 'Publish' %>
+                            </button>
+                        </form>
+                        <form action="/author/delete/<%= book.id %>" method="post" onsubmit="return confirm('Delete this book?');" style="margin: 0;">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <button type="submit" class="outline secondary" style="padding: 2px 10px; font-size: 0.8rem; border-color: #d32f2f; color: #d32f2f;">Del</button>
+                        </form>
+                    </td>
+                </tr>
+            <% }); %>
+        </tbody>
+    </table>
+</figure>
+
+<%- include('../partials/footer') %>

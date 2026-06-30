@@ -1,0 +1,66 @@
+<%- include('../partials/header') %>
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <hgroup style="margin-bottom: 0;">
+        <h1>Manage Projects</h1>
+        <h2>Showcase code and technical work</h2>
+    </hgroup>
+    <div style="display: flex; gap: 1rem;">
+        <a href="/author" role="button" class="secondary outline">← Dashboard</a>
+        <a href="/author/projects/new" role="button" class="contrast">New Project</a>
+    </div>
+</div>
+
+<% if (typeof error !== 'undefined' && error) { %>
+    <p style="color: #d32f2f;"><%= error %></p>
+<% } %>
+
+<% if (projects.length === 0) { %>
+    <p>No projects yet. Create one to showcase your work on your public profile.</p>
+<% } else { %>
+    <figure>
+        <table role="grid">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% projects.forEach(function(project) { %>
+                    <tr>
+                        <td><%= project.title %></td>
+                        <td><%= new Date(project.created_at).toLocaleDateString() %></td>
+                        <td>
+                            <% if (project.published) { %>
+                                <span style="color: #4CAF50; font-weight: bold;">● Public</span>
+                            <% } else { %>
+                                <span style="color: #FFC107; font-weight: bold;">● Draft</span>
+                            <% } %>
+                        </td>
+                        <td style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <% if (project.published) { %>
+                                <a href="/u/<%= user.username %>/projects/<%= project.slug %>" role="button" class="outline contrast" style="padding: 2px 10px; font-size: 0.8rem;">View</a>
+                            <% } %>
+                            <a href="/author/projects/edit/<%= project.id %>" role="button" class="outline secondary" style="padding: 2px 10px; font-size: 0.8rem;">Edit</a>
+                            <form action="/author/projects/toggle/<%= project.id %>" method="post" style="margin: 0;">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <button type="submit" class="outline <%= project.published ? 'secondary' : 'primary' %>" style="padding: 2px 10px; font-size: 0.8rem;">
+                                    <%= project.published ? 'Unpublish' : 'Publish' %>
+                                </button>
+                            </form>
+                            <form action="/author/projects/delete/<%= project.id %>" method="post" onsubmit="return confirm('Delete this project?');" style="margin: 0;">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <button type="submit" class="outline secondary" style="padding: 2px 10px; font-size: 0.8rem; border-color: #d32f2f; color: #d32f2f;">Del</button>
+                            </form>
+                        </td>
+                    </tr>
+                <% }); %>
+            </tbody>
+        </table>
+    </figure>
+<% } %>
+
+<%- include('../partials/footer') %>
