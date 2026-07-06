@@ -28,6 +28,24 @@
         <% } %>
       </hgroup>
 
+      <% if (profileMsg) { %><p style="color:#8f8;"><%= profileMsg %></p><% } %>
+      <% if (profileError) { %><p style="color:#f88;"><%= profileError %></p><% } %>
+
+      <% if (user && user.id !== author.id) { %>
+        <div style="margin-bottom: 1rem;">
+          <% if (collaboratorStatus === 'accepted') { %>
+            <span class="secondary" style="font-size:0.85rem;">You have collaborator access to unpublished work.</span>
+          <% } else if (collaboratorStatus === 'pending') { %>
+            <span class="secondary" style="font-size:0.85rem;">Collaborator request pending.</span>
+          <% } else { %>
+            <form action="/collaborators/request/<%= author.username %>" method="post" style="margin:0;">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button type="submit" class="outline contrast" style="padding:0.25rem 0.6rem;font-size:0.85rem;">Request collaborator access</button>
+            </form>
+          <% } %>
+        </div>
+      <% } %>
+
       <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;">
         <% if (author.website_url && author.website_url.trim()) { %>
           <a href="<%= author.website_url %>" target="_blank" rel="noopener" class="secondary outline" role="button" style="padding: 0.25rem 0.6rem; font-size: 0.85rem;">Website</a>

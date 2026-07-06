@@ -355,12 +355,17 @@ router.post('/recompile/:id', ensureAuthenticated, verifyCsrf, async (req, res) 
 
     const baseName = `book-${book.id}-${Date.now()}`;
     const newEpub = await markdownToEpub(book.content_md, baseName);
+    const oldFilepath = book.filepath;
 
     db.prepare(`
       UPDATE books
       SET filepath = ?, last_compiled = CURRENT_TIMESTAMP
       WHERE id = ?
     `).run(newEpub, book.id);
+
+    if (oldFilepath && oldFilepath !== newEpub) {
+      try { fs.unlinkSync(path.join(UPLOADS_DIR, oldFilepath)); } catch (e) {}
+    }
 
     res.redirect('/author');
   } catch (err) {

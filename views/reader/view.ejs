@@ -146,7 +146,7 @@
         };
 
         var spreadPref = getStoredSpread();
-        var book = ePub("/uploads/<%= book.filepath %>");
+        var book = ePub("<%= typeof epubSource !== 'undefined' ? epubSource : '/uploads/' + book.filepath %>");
         var rendition = book.renderTo("viewer", {
             width: "100%",
             height: "100%",
@@ -171,7 +171,13 @@
                     'background-color': THEME_BG + ' !important'
                 },
                 'p, div, li, blockquote, span, td, th': {
-                    color: THEME_TEXT + ' !important'
+                    color: THEME_TEXT + ' !important',
+                    background: 'transparent !important',
+                    'background-color': 'transparent !important'
+                },
+                '.text_, .text_1, .calibre1, .calibre2, [class*="block_"]': {
+                    background: 'transparent !important',
+                    'background-color': 'transparent !important'
                 },
                 'a, a:visited': {
                     color: THEME_LINK + ' !important'

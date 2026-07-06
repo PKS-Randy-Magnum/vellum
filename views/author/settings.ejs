@@ -74,6 +74,63 @@
             <button type="submit" class="contrast">Save Profile</button>
         </form>
 
+        <hr style="margin: 2.5rem 0;">
+
+        <h2>Peer collaboration</h2>
+        <p style="color:#aaa;font-size:0.9rem;">
+            Connect with other Vellum instances to share access to unpublished work.
+        </p>
+
+        <% if (peerMsg) { %><p style="color:#8f8;"><%= peerMsg %></p><% } %>
+        <% if (peerError) { %><p style="color:#f88;"><%= peerError %></p><% } %>
+
+        <p><strong>Your peer ID:</strong>
+            <% if (peerId) { %>
+                <code><%= peerId %></code>
+            <% } else { %>
+                <span style="color:#888;">Set PUBLIC_BASE_URL in .env to enable cross-instance peers.</span>
+            <% } %>
+        </p>
+
+        <form action="/settings/peers/request" method="post" style="margin-bottom: 2rem;">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <label for="peer_origin">Remote instance URL</label>
+            <input type="url" id="peer_origin" name="peer_origin" placeholder="https://their-vellum.example.com" required>
+            <label for="remote_username">Their username</label>
+            <input type="text" id="remote_username" name="remote_username" placeholder="admin" required>
+            <label for="peer_message">Message (optional)</label>
+            <input type="text" id="peer_message" name="message" maxlength="500">
+            <button type="submit" class="outline contrast">Send peer request</button>
+        </form>
+
+        <% if (peerRelationships && peerRelationships.length) { %>
+            <h3>Peer relationships</h3>
+            <figure>
+                <table role="grid">
+                    <thead>
+                        <tr><th>Peer</th><th>Direction</th><th>Status</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        <% peerRelationships.forEach(function(rel) { %>
+                            <tr>
+                                <td><%= rel.remote_username %> @ <%= rel.peer_origin %></td>
+                                <td><%= rel.direction %></td>
+                                <td><%= rel.status %></td>
+                                <td>
+                                    <% if (rel.status === 'active') { %>
+                                        <form action="/settings/peers/revoke/<%= rel.id %>" method="post" style="margin:0;">
+                                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                            <button type="submit" class="outline secondary" style="padding:2px 8px;font-size:0.75rem;">Revoke</button>
+                                        </form>
+                                    <% } %>
+                                </td>
+                            </tr>
+                        <% }); %>
+                    </tbody>
+                </table>
+            </figure>
+        <% } %>
+
         <a href="/author" class="secondary">Cancel</a>
     </div>
     <div></div>

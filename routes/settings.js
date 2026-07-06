@@ -6,6 +6,7 @@ const db = require('../db');
 const router = express.Router();
 const { verifyCsrf } = require('../middleware/security');
 const { PROFILES_DIR } = require('../config/paths');
+const { getPublicBaseUrl, buildPeerId } = require('../lib/instance');
 
 function normalizeOptionalString(v) {
     if (typeof v !== 'string') return null;
@@ -114,10 +115,21 @@ function ensureAuthenticated(req, res, next) {
 /* GET Settings Page */
 router.get('/', ensureAuthenticated, (req, res) => {
     const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
+    const peerRelationships = db.prepare(`
+        SELECT * FROM peer_relationships
+        WHERE local_user_id = ?
+        ORDER BY created_at DESC
+    `).all(req.user.id);
+
     res.render('author/settings', {
         user,
         linksText: linksJsonToText(user.links_json),
+        peerRelationships,
+        publicBaseUrl: getPublicBaseUrl(),
+        peerId: buildPeerId(user.username),
         message: req.query.saved === '1' ? 'Profile updated successfully.' : null,
+        peerMsg: req.query.peer_msg || null,
+        peerError: req.query.peer_error || null,
         error: null
     });
 });
@@ -174,7 +186,14 @@ router.post('/update', ensureAuthenticated, upload.fields([
         res.render('author/settings', {
             user,
             linksText: linksJsonToText(user.links_json),
+            peerRelationships: db.prepare(`
+                SELECT * FROM peer_relationships WHERE local_user_id = ? ORDER BY created_at DESC
+            `).all(user.id),
+            publicBaseUrl: getPublicBaseUrl(),
+            peerId: buildPeerId(user.username),
             message: null,
+            peerMsg: null,
+            peerError: null,
             error: err.message || 'Error updating profile.'
         });
     }

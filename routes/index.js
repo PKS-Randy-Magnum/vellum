@@ -5,6 +5,7 @@ const db = require('../db');
 const { render: renderMd } = require('../lib/mini_markdown');
 const { groupBooksForProfile, partLabel } = require('../lib/book_grouping');
 const { parseTechTagsJson } = require('../lib/project_tags');
+const { getCollaboratorStatus } = require('../lib/access_control');
 const { DATA_DIR } = require('../config/paths');
 const router = express.Router();
 
@@ -178,6 +179,11 @@ router.get('/u/:username', (req, res) => {
             tags: parseTechTagsJson(p.tech_tags)
         }));
 
+        let collaboratorStatus = null;
+        if (req.user && req.user.id !== author.id) {
+            collaboratorStatus = getCollaboratorStatus(req.user.id, author.id);
+        }
+
         res.render('author_public', {
             author: author,
             bookCollections: grouped.collections,
@@ -186,6 +192,9 @@ router.get('/u/:username', (req, res) => {
             posts: posts,
             projects: projects,
             links: parseLinksJson(author.links_json),
+            collaboratorStatus,
+            profileMsg: req.query.msg || null,
+            profileError: req.query.error || null,
             title: (author.display_name && author.display_name.trim()) ? author.display_name : author.username
         });
     } catch (err) {

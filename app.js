@@ -58,6 +58,8 @@ app.use('/archive', require('./routes/archive')); // Member Archive
 app.use('/auth', require('./routes/auth'));       // Login/Register
 app.use('/author', require('./routes/author'));   // Dashboard
 app.use('/settings', require('./routes/settings')); // Settings & Profile
+app.use('/collaborators', require('./routes/collaborators'));
+app.use('/', require('./routes/peers'));
 app.use('/read', require('./routes/read'));       // Reader
 app.use('/', require('./routes/blog'));
 app.use('/', require('./routes/projects'));
