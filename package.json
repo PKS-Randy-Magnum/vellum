@@ -1,14 +1,20 @@
 {
   "name": "vellum",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Self-hosted portfolio and publishing platform for authors",
+  "main": "app.js",
   "scripts": {
+    "start": "node app.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": ["publishing", "epub", "authors", "self-hosted", "portfolio"],
+  "author": "PKS-Randy-Magnum (https://github.com/PKS-Randy-Magnum)",
+  "license": "AGPL-3.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/PKS-Randy-Magnum/vellum.git"
+  },
+  "homepage": "https://github.com/PKS-Randy-Magnum/vellum",
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^12.6.2",

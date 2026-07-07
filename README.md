@@ -1,5 +1,13 @@
 # Vellum
 
+**Open source & self-hosted.** Vellum is free to use, modify, and deploy on your
+own server. If you run it (or a fork), please credit the original author:
+[**PKS-Randy-Magnum**](https://github.com/PKS-Randy-Magnum) ·
+[github.com/PKS-Randy-Magnum/vellum](https://github.com/PKS-Randy-Magnum/vellum)
+
+Licensed under [AGPL-3.0](./LICENSE). See [NOTICE](./NOTICE) for attribution
+guidance.
+
 **System map and roadmap:** Everything operational—routes, DB layout, deployment, cross-instance phases—is documented only in [`BLUEPRINT.md`](./BLUEPRINT.md).
 
 Vellum is a lightweight, publishing-forward web app for professional authors:
@@ -28,6 +36,10 @@ node app.js
 ```
 
 Visit `http://localhost:3000`.
+
+When the server starts, it prints a short acknowledgement with the upstream
+repository link. If you redistribute or deploy a modified copy, keep the
+[NOTICE](./NOTICE) file with your distribution.
 
 ## Environment variables
 
@@ -78,7 +90,14 @@ Generate a token:
 node /opt/vellum/scripts/generate_token.js
 ```
 
-## License
+## License & attribution
 
-See `LICENSE`.
+Vellum is released under the [GNU Affero General Public License v3.0](./LICENSE).
+
+You are welcome to fork, self-host, and build on it. We only ask that you:
+
+- Keep the license and [NOTICE](./NOTICE) file with your copy
+- Credit [**PKS-Randy-Magnum**](https://github.com/PKS-Randy-Magnum) and link back to this repository when you deploy, write about, or redistribute Vellum
+
+Questions or contributions: open an issue or PR on GitHub.
 

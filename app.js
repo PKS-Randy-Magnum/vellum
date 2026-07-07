@@ -65,6 +65,11 @@ app.use('/', require('./routes/blog'));
 app.use('/', require('./routes/projects'));
 
 // --- 6. Start Server ---
+const UPSTREAM_REPO = 'https://github.com/PKS-Randy-Magnum/vellum';
+const UPSTREAM_AUTHOR = 'https://github.com/PKS-Randy-Magnum';
+
 app.listen(3000, () => {
     console.log('Vellum Server Online: Port 3000');
+    console.log(`Open source (AGPL-3.0): ${UPSTREAM_REPO}`);
+    console.log(`Created by PKS-Randy-Magnum — please credit the author when you use or deploy Vellum. (${UPSTREAM_AUTHOR})`);
 });

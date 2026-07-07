@@ -1,0 +1,14 @@
+Vellum
+Copyright (c) 2024–2026 PKS-Randy-Magnum (https://github.com/PKS-Randy-Magnum)
+
+Vellum is free and open-source software, licensed under the GNU Affero General
+Public License v3.0 (AGPL-3.0). See LICENSE for the full license text.
+
+You are welcome to use, modify, and deploy your own instance. If you do, please
+give credit to the original author:
+
+  Vellum — https://github.com/PKS-Randy-Magnum/vellum
+  Created by PKS-Randy-Magnum — https://github.com/PKS-Randy-Magnum
+
+If you run a modified version as a network service, AGPL-3.0 requires that you
+make the corresponding source available to users of that service.

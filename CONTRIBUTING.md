@@ -1,5 +1,9 @@
 # Contributing
 
+Vellum is open source (AGPL-3.0). Forks and self-hosted deployments are
+welcome — please credit [PKS-Randy-Magnum](https://github.com/PKS-Randy-Magnum)
+and link to [the upstream repo](https://github.com/PKS-Randy-Magnum/vellum).
+
 ## Philosophy
 
 Vellum is intentionally lightweight and publishing-forward. Contributions should preserve:
