@@ -1,0 +1,93 @@
+<%- include('../partials/header') %>
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <hgroup style="margin-bottom: 0;">
+        <h1>Instance members</h1>
+        <h2>Invites and member management</h2>
+    </hgroup>
+    <a href="/settings" role="button" class="secondary outline">← Settings</a>
+</div>
+
+<% if (message) { %><p style="color: #8f8;"><%= message %></p><% } %>
+<% if (error) { %><p style="color: #f88;"><%= error %></p><% } %>
+
+<section style="margin-bottom: 2.5rem;">
+    <h3>Invite tokens</h3>
+    <p style="color: #aaa; font-size: 0.9rem;">
+        Generate a one-time token and share it with someone registering at
+        <a href="/auth/register">/auth/register</a>. Each token works once.
+    </p>
+
+    <% if (newToken) { %>
+        <figure style="margin: 1rem 0;">
+            <p><strong>New token (copy now — shown once):</strong></p>
+            <code style="font-size: 1.1rem; padding: 0.5rem 0.75rem; background: #1a1a1a; border-radius: 4px; display: inline-block;"><%= newToken %></code>
+        </figure>
+    <% } %>
+
+    <form action="/admin/invites/generate" method="post" style="margin-bottom: 1.5rem;">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="contrast">Generate invite token</button>
+    </form>
+
+    <% if (inviteTokens.length) { %>
+        <h4>Unused tokens</h4>
+        <figure>
+            <table role="grid">
+                <thead>
+                    <tr><th>Token</th><th>Created</th></tr>
+                </thead>
+                <tbody>
+                    <% inviteTokens.forEach(function(row) { %>
+                        <tr>
+                            <td><code><%= row.token %></code></td>
+                            <td><%= new Date(row.created_at).toLocaleString() %></td>
+                        </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </figure>
+    <% } else { %>
+        <p><small>No unused tokens.</small></p>
+    <% } %>
+</section>
+
+<section>
+    <h3>Members</h3>
+    <figure>
+        <table role="grid">
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Books</th>
+                    <th>Joined</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                <% members.forEach(function(m) { %>
+                    <tr>
+                        <td><%= m.username %></td>
+                        <td><%= m.role || 'member' %></td>
+                        <td><%= m.book_count %></td>
+                        <td><%= new Date(m.created_at).toLocaleString() %></td>
+                        <td>
+                            <% if (m.role === 'admin' || m.id === user.id) { %>
+                                <span style="color:#666;font-size:0.85rem;">—</span>
+                            <% } else { %>
+                                <form action="/admin/members/<%= m.id %>/delete" method="post" style="margin:0;"
+                                      onsubmit="return confirm('Delete <%= m.username %> and ALL their books, posts, and files? This cannot be undone.');">
+                                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                    <button type="submit" class="outline secondary" style="padding:2px 8px;font-size:0.75rem;">Delete</button>
+                                </form>
+                            <% } %>
+                        </td>
+                    </tr>
+                <% }); %>
+            </tbody>
+        </table>
+    </figure>
+</section>
+
+<%- include('../partials/footer') %>

@@ -2,8 +2,8 @@
 
 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
     <hgroup style="margin-bottom: 0;">
-        <h1>Collaborator Inbox</h1>
-        <h2>Pending access requests</h2>
+        <h1>Inbox</h1>
+        <h2>Cross-instance peer requests</h2>
     </hgroup>
     <a href="/author" role="button" class="secondary outline">← Dashboard</a>
 </div>
@@ -11,47 +11,14 @@
 <% if (message) { %><p style="color: #8f8;"><%= message %></p><% } %>
 <% if (error) { %><p style="color: #f88;"><%= error %></p><% } %>
 
-<section style="margin-bottom: 2.5rem;">
-    <h3>Same-instance requests</h3>
-    <% if (!incoming.length) { %>
-        <p>No pending collaborator requests.</p>
-    <% } else { %>
-        <figure>
-            <table role="grid">
-                <thead>
-                    <tr>
-                        <th>From</th>
-                        <th>Message</th>
-                        <th>When</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <% incoming.forEach(function(row) { %>
-                        <tr>
-                            <td><%= row.requester_display || row.requester_name %></td>
-                            <td><%= row.message || '—' %></td>
-                            <td><%= new Date(row.created_at).toLocaleString() %></td>
-                            <td style="display: flex; gap: 0.5rem;">
-                                <form action="/collaborators/accept/<%= row.id %>" method="post" style="margin:0;">
-                                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                                    <button type="submit" class="outline contrast" style="padding:2px 8px;font-size:0.8rem;">Accept</button>
-                                </form>
-                                <form action="/collaborators/reject/<%= row.id %>" method="post" style="margin:0;">
-                                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                                    <button type="submit" class="outline secondary" style="padding:2px 8px;font-size:0.8rem;">Reject</button>
-                                </form>
-                            </td>
-                        </tr>
-                    <% }); %>
-                </tbody>
-            </table>
-        </figure>
-    <% } %>
-</section>
+<p style="color: #aaa; font-size: 0.9rem; margin-bottom: 2rem;">
+    All logged-in members on this instance can read each other's unpublished work via the
+    <a href="/archive">Member Archive</a> — no requests needed.
+</p>
 
+<% if (isAdmin) { %>
 <section>
-    <h3>Cross-instance peer requests</h3>
+    <h3>Pending peer requests</h3>
     <% if (!peerIncoming.length) { %>
         <p>No pending peer requests from other Vellum instances.</p>
     <% } else { %>
@@ -88,5 +55,11 @@
         </figure>
     <% } %>
 </section>
+<% } else { %>
+    <p style="color: #888;">
+        Cross-instance peers are managed by your instance admin. To peer with other admins,
+        host your own Vellum instance.
+    </p>
+<% } %>
 
 <%- include('../partials/footer') %>

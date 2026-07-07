@@ -1,0 +1,99 @@
+# Vellum quick start
+
+Plain-language guide for getting Vellum running and understanding who can do what.
+
+For developers and operators, see [README.md](./README.md) and [BLUEPRINT.md](./BLUEPRINT.md).
+
+## TL;DR
+
+Vellum is a self-hosted site for authors: public profiles, a blog, and books (EPUB/DOCX) with an in-browser reader.
+
+1. Get a Linux server (or VM) with Node.js and [Pandoc](https://pandoc.org/installing.html).
+2. Clone the repo and install dependencies:
+   ```bash
+   git clone https://github.com/PKS-Randy-Magnum/vellum.git
+   cd vellum
+   npm ci
+   cp .env.example .env
+   ```
+3. Edit `.env`: set a long random `SESSION_SECRET` and your admin username in `SITE_OWNER_USERNAME`.
+4. Run migrations after pulling updates (see README pre-change checklist).
+5. Start the app: `node app.js` (or your systemd service).
+6. Open `http://localhost:3000`, log in as admin, go to **Members** to generate invite tokens.
+
+## Roles
+
+| Role | Who | What they can do |
+|------|-----|------------------|
+| **Admin** | Instance owner (`SITE_OWNER_USERNAME`) | Everything members can do, plus: generate invites, delete members, cross-instance **peers** |
+| **Member** | Anyone who registers with an invite token | Full access to **all drafts on this instance**; read, comment, upload. **No** cross-instance peers |
+
+You own your instance. Members are guests on your server—they share everything with each other on that instance, but they cannot peer with other Vellum servers. To peer, they need to host their own instance as admin.
+
+## Invites
+
+Registration is invite-only.
+
+**In the UI (recommended):** Log in as admin → **Members** (nav) or **Settings → Manage members & invites** → **Generate invite token**. Copy the token and send it to the person.
+
+**On the server (optional):**
+```bash
+node /opt/vellum/scripts/generate_token.js
+```
+
+The new user goes to `/auth/register`, enters username, password, and the token.
+
+## Same-instance access
+
+If you are logged in on an instance, you can:
+
+- See **all** unpublished books in **Member Archive** (`/archive`)
+- Read and comment on any member's drafts
+- View draft works on author profiles (when logged in)
+
+**Public visitors** only see published work.
+
+There is no request/approve step between members on the same server—access is open by design.
+
+## Cross-instance peers (admins only)
+
+Peers let **instance admins** on different servers share **unpublished** work with each other.
+
+Requirements:
+
+1. Each instance has a public **HTTPS** URL (not `localhost`).
+2. Set in `.env`:
+   ```
+   PUBLIC_BASE_URL=https://your-vellum.example.com
+   SITE_OWNER_USERNAME=youradminusername
+   ```
+3. Restart Vellum.
+
+**Linking:** Admin → **Settings** → peer section → enter the other instance URL and their **admin** username → send request. The other admin accepts in **Inbox**.
+
+Peers only access **admin-authored** drafts on each instance—not member ("minion") drafts.
+
+### Making your instance public
+
+Vellum listens on port 3000. Put HTTPS in front of it with a reverse proxy:
+
+- **[Caddy](https://caddyserver.com/docs/quick-starts/reverse-proxy)** — simplest; automatic TLS
+- **[Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)** — no router port forwarding
+- **Nginx** + [Let's Encrypt](https://certbot.eff.org/) — traditional setup
+
+Example Caddy block:
+```caddy
+vellum.example.com {
+    reverse_proxy localhost:3000
+}
+```
+
+## Member management
+
+Admins can delete members from **Members** (`/admin/members`). Deletion removes the user and **all** their books, posts, projects, and uploaded files permanently.
+
+You cannot delete yourself or other admins.
+
+## Credit
+
+Vellum is open source (AGPL-3.0). If you use or deploy it, please credit [PKS-Randy-Magnum](https://github.com/PKS-Randy-Magnum) and link to [the repository](https://github.com/PKS-Randy-Magnum/vellum).

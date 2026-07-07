@@ -8,6 +8,8 @@ own server. If you run it (or a fork), please credit the original author:
 Licensed under [AGPL-3.0](./LICENSE). See [NOTICE](./NOTICE) for attribution
 guidance.
 
+**New here?** See **[QUICKSTART.md](./QUICKSTART.md)** for a plain-language setup guide (roles, invites, peers, going public).
+
 **System map and roadmap:** Everything operational—routes, DB layout, deployment, cross-instance phases—is documented only in [`BLUEPRINT.md`](./BLUEPRINT.md).
 
 Vellum is a lightweight, publishing-forward web app for professional authors:
@@ -43,7 +45,27 @@ repository link. If you redistribute or deploy a modified copy, keep the
 
 ## Environment variables
 
-See `.env.example`.
+See [`.env.example`](./.env.example). Key settings:
+
+| Variable | Purpose |
+|----------|---------|
+| `SESSION_SECRET` | Required. Long random string for session cookies. |
+| `VELLUM_DATA_DIR` | Where DB, uploads, and backups live (default `/var/lib/vellum`). |
+| `SITE_OWNER_USERNAME` | Instance admin username (default `admin`). Manages invites, members, peers. |
+| `PUBLIC_BASE_URL` | Public HTTPS URL of this deployment (required for cross-instance peers). |
+| `INSTANCE_DISPLAY_NAME` | Optional label in peer UI. |
+
+## Access model
+
+| Audience | Unpublished books |
+|----------|-------------------|
+| Public | Hidden |
+| Logged-in member (same instance) | Full read + comment |
+| Cross-instance peer | Admin drafts only; **admins** operate peers |
+
+- **Invites:** Admin generates tokens in **Members** (`/admin/members`) or via `node scripts/generate_token.js`.
+- **Members:** Register at `/auth/register` with a one-time token; role is `member`.
+- **Peers:** Admin-only; see [QUICKSTART.md](./QUICKSTART.md#cross-instance-peers-admins-only).
 
 ## Data storage
 
@@ -84,10 +106,16 @@ Proxmox container snapshots now capture code (`/opt/vellum`) and data
 
 Invite-only registration uses one-time invite tokens stored in SQLite.
 
-Generate a token:
+**Admin UI (recommended):** `/admin/members` → **Generate invite token**
 
+**CLI fallback:**
 ```bash
 node /opt/vellum/scripts/generate_token.js
+```
+
+Run idempotent migrations under `migrations/` after schema changes (see pre-change checklist above). Example:
+```bash
+node /opt/vellum/migrations/20260707_instance_roles.js
 ```
 
 ## License & attribution

@@ -7,6 +7,7 @@ const router = express.Router();
 const { verifyCsrf } = require('../middleware/security');
 const { PROFILES_DIR } = require('../config/paths');
 const { getPublicBaseUrl, buildPeerId } = require('../lib/instance');
+const { isAdmin } = require('../lib/roles');
 
 function normalizeOptionalString(v) {
     if (typeof v !== 'string') return null;
@@ -115,22 +116,24 @@ function ensureAuthenticated(req, res, next) {
 /* GET Settings Page */
 router.get('/', ensureAuthenticated, (req, res) => {
     const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
-    const peerRelationships = db.prepare(`
+    const userIsAdmin = isAdmin(req.user);
+    const peerRelationships = userIsAdmin ? db.prepare(`
         SELECT * FROM peer_relationships
         WHERE local_user_id = ?
         ORDER BY created_at DESC
-    `).all(req.user.id);
+    `).all(req.user.id) : [];
 
     res.render('author/settings', {
         user,
         linksText: linksJsonToText(user.links_json),
         peerRelationships,
+        isAdmin: userIsAdmin,
         publicBaseUrl: getPublicBaseUrl(),
-        peerId: buildPeerId(user.username),
+        peerId: userIsAdmin ? buildPeerId(user.username) : null,
         message: req.query.saved === '1' ? 'Profile updated successfully.' : null,
         peerMsg: req.query.peer_msg || null,
         peerError: req.query.peer_error || null,
-        error: null
+        error: req.query.error ? String(req.query.error).replace(/\+/g, ' ') : null
     });
 });
 
@@ -186,11 +189,12 @@ router.post('/update', ensureAuthenticated, upload.fields([
         res.render('author/settings', {
             user,
             linksText: linksJsonToText(user.links_json),
-            peerRelationships: db.prepare(`
+            peerRelationships: isAdmin(req.user) ? db.prepare(`
                 SELECT * FROM peer_relationships WHERE local_user_id = ? ORDER BY created_at DESC
-            `).all(user.id),
+            `).all(user.id) : [],
+            isAdmin: isAdmin(req.user),
             publicBaseUrl: getPublicBaseUrl(),
-            peerId: buildPeerId(user.username),
+            peerId: isAdmin(req.user) ? buildPeerId(user.username) : null,
             message: null,
             peerMsg: null,
             peerError: null,

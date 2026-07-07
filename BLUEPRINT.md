@@ -279,11 +279,21 @@ flowchart TD
 5) **Planned-but-unwired templates (intentional for this deployment)**
 - `views/auth/invite.ejs` and `views/auth/terms.ejs` are not wired to `/auth/invite` or `/auth/terms` **by intent** for a single-operator instance; routes can be added later if onboarding requirements change.
 
+## Instance roles and access (shipped)
+
+**Same instance:** Any logged-in member (`admin` or `member`) has full access to all unpublished **books** on that deployment—Member Archive, reader, comments. No collaborator request flow.
+
+**Cross-instance peers:** Only users with `role = admin` (or `SITE_OWNER_USERNAME`) may send/accept peer requests, use the remote reader, and receive inbound peer API calls. Peer book API serves **admin-authored** drafts only.
+
+**Admin tools:** [`/admin/members`](/opt/vellum/routes/admin.js) — invite token generation, member list, delete member (cascades all content).
+
+**Helpers:** [`lib/roles.js`](/opt/vellum/lib/roles.js), [`lib/access_control.js`](/opt/vellum/lib/access_control.js), [`lib/delete_member.js`](/opt/vellum/lib/delete_member.js).
+
 ## Cross-instance linking (implementation plan)
 
-**Product direction:** Decentralized self-publishing / biography: each deployment is sovereign. Authors can be **discoverable** (others find your profile or instance) while **access to unpublished work and private collaboration** requires an explicit **request → approve** step—not an open global graph.
+**Product direction:** Decentralized self-publishing: each deployment is sovereign. **Members** on an instance share drafts openly with each other. **Admins** on different instances may **peer** to share admin-authored unpublished work.
 
-**Design principle:** Separate **discovery metadata** (safe to list publicly) from **authorization** (who may read drafts or comment as a trusted peer). Never serve unpublished body content at stable public URLs; gate with session checks, approved relationships, or short-lived capability tokens.
+**Design principle:** Public sees published content only. Same-instance members see all instance drafts. Cross-instance access is admin-to-admin via signed peer APIs.
 
 **Non-goal for early phases:** Mandatory ActivityPub / WebFinger / inbox-outbox for arbitrary strangers.
 

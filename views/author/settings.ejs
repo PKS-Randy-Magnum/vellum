@@ -7,6 +7,12 @@
             <h2>Edit your public persona</h2>
         </hgroup>
 
+        <% if (isAdmin) { %>
+            <p style="margin-bottom: 1rem;">
+                <a href="/admin/members" class="outline contrast" style="padding: 0.35rem 0.75rem; font-size: 0.9rem;">Manage members &amp; invites</a>
+            </p>
+        <% } %>
+
         <% if (message) { %><p style="color: #8f8;"><%= message %></p><% } %>
         <% if (error)   { %><p style="color: #f88;"><%= error   %></p><% } %>
 
@@ -76,9 +82,10 @@
 
         <hr style="margin: 2.5rem 0;">
 
+        <% if (isAdmin) { %>
         <h2>Peer collaboration</h2>
         <p style="color:#aaa;font-size:0.9rem;">
-            Connect with other Vellum instances to share access to unpublished work.
+            Connect with other Vellum instance admins to share access to unpublished work.
         </p>
 
         <% if (peerMsg) { %><p style="color:#8f8;"><%= peerMsg %></p><% } %>
@@ -96,7 +103,7 @@
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <label for="peer_origin">Remote instance URL</label>
             <input type="url" id="peer_origin" name="peer_origin" placeholder="https://their-vellum.example.com" required>
-            <label for="remote_username">Their username</label>
+            <label for="remote_username">Their admin username</label>
             <input type="text" id="remote_username" name="remote_username" placeholder="admin" required>
             <label for="peer_message">Message (optional)</label>
             <input type="text" id="peer_message" name="message" maxlength="500">
@@ -129,6 +136,13 @@
                     </tbody>
                 </table>
             </figure>
+        <% } %>
+        <% } else { %>
+        <h2>Cross-instance peers</h2>
+        <p style="color:#aaa;font-size:0.9rem;">
+            Cross-instance peers are available to instance admins only. Host your own Vellum
+            to peer with other admins.
+        </p>
         <% } %>
 
         <a href="/author" class="secondary">Cancel</a>

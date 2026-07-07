@@ -5,6 +5,7 @@ const sanitizeHtml = require('sanitize-html');
 const { canAccessAuthorDrafts } = require('../lib/access_control');
 const { fetchRemoteBook } = require('../lib/peer_client');
 const { getPublicBaseUrl } = require('../lib/instance');
+const { isAdmin } = require('../lib/roles');
 
 function draftAccessDenied(req, res) {
     if (req.accepts('html')) {
@@ -31,6 +32,9 @@ function assertDraftAccess(req, res, book) {
 /* GET Remote peer book reader (proxy) */
 router.get('/remote/:relId/:bookId', async (req, res) => {
     if (!req.isAuthenticated()) return res.redirect('/auth/login');
+    if (!isAdmin(req.user)) {
+        return res.status(403).render('error', { message: 'Cross-instance peers are available to instance admins only.' });
+    }
 
     const rel = db.prepare(`
         SELECT * FROM peer_relationships
@@ -77,6 +81,7 @@ router.get('/remote/:relId/:bookId', async (req, res) => {
 
 router.get('/remote/:relId/:bookId/epub', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).send('Login required');
+    if (!isAdmin(req.user)) return res.status(403).send('Admin only');
 
     const rel = db.prepare(`
         SELECT * FROM peer_relationships

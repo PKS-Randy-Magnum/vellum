@@ -6,6 +6,7 @@ const passport = require('passport');
 const path = require('path');
 const paths = require('./config/paths');
 const { ensureCsrfToken, createRateLimiter } = require('./middleware/security');
+const { isAdmin } = require('./lib/roles');
 const app = express();
 
 app.set('view engine', 'ejs');
@@ -37,6 +38,7 @@ app.use(passport.authenticate('session'));
 // Makes 'user' available to all HTML templates (for the Navbar)
 app.use((req, res, next) => {
     res.locals.user = req.user;
+    res.locals.isAdmin = req.user ? isAdmin(req.user) : false;
     res.locals.page = req.path.split('/')[1] || 'welcome';
     res.locals.path = req.path;
     next();
@@ -58,6 +60,7 @@ app.use('/archive', require('./routes/archive')); // Member Archive
 app.use('/auth', require('./routes/auth'));       // Login/Register
 app.use('/author', require('./routes/author'));   // Dashboard
 app.use('/settings', require('./routes/settings')); // Settings & Profile
+app.use('/admin', require('./routes/admin'));
 app.use('/collaborators', require('./routes/collaborators'));
 app.use('/', require('./routes/peers'));
 app.use('/read', require('./routes/read'));       // Reader

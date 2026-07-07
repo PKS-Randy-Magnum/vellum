@@ -52,6 +52,13 @@
                             Dashboard
                         </a>
                     </li>
+                    <% if (isAdmin) { %>
+                    <li>
+                        <a href="/admin/members" class="<%= page === 'admin' ? 'contrast' : 'secondary' %>">
+                            Members
+                        </a>
+                    </li>
+                    <% } %>
                     <li>
                         <a href="/settings" class="<%= page === 'settings' ? 'contrast' : 'secondary' %>">
                             Settings

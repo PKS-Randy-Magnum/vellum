@@ -32,18 +32,9 @@
       <% if (profileError) { %><p style="color:#f88;"><%= profileError %></p><% } %>
 
       <% if (user && user.id !== author.id) { %>
-        <div style="margin-bottom: 1rem;">
-          <% if (collaboratorStatus === 'accepted') { %>
-            <span class="secondary" style="font-size:0.85rem;">You have collaborator access to unpublished work.</span>
-          <% } else if (collaboratorStatus === 'pending') { %>
-            <span class="secondary" style="font-size:0.85rem;">Collaborator request pending.</span>
-          <% } else { %>
-            <form action="/collaborators/request/<%= author.username %>" method="post" style="margin:0;">
-              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-              <button type="submit" class="outline contrast" style="padding:0.25rem 0.6rem;font-size:0.85rem;">Request collaborator access</button>
-            </form>
-          <% } %>
-        </div>
+        <p class="secondary" style="font-size:0.85rem; margin-bottom: 1rem;">
+          Instance member — unpublished work is available in the <a href="/archive">Member Archive</a>.
+        </p>
       <% } %>
 
       <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;">
@@ -142,7 +133,12 @@
             </div>
 
             <header style="margin-bottom: 0.5rem;">
-              <strong><a href="/read/<%= book.id %>?mode=public" style="text-decoration: none; color: var(--pico-h1-color);"><%= book.title %></a></strong>
+              <strong>
+                <a href="/read/<%= book.id %><%= book.published ? '?mode=public' : '' %>" style="text-decoration: none; color: var(--pico-h1-color);"><%= book.title %></a>
+              </strong>
+              <% if (!book.published) { %>
+                <br><small style="color:#888;">Draft</small>
+              <% } %>
             </header>
 
             <div style="flex-grow: 1; font-size: 0.9rem; color: #bbb; margin-bottom: 1rem;">
@@ -150,7 +146,7 @@
             </div>
 
             <footer style="margin-top: auto;">
-              <a href="/read/<%= book.id %>?mode=public" role="button" class="contrast outline" style="width: 100%;">Read</a>
+              <a href="/read/<%= book.id %><%= book.published ? '?mode=public' : '' %>" role="button" class="contrast outline" style="width: 100%;">Read</a>
             </footer>
           </article>
         <% }); %>

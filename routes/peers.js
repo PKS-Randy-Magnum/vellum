@@ -4,16 +4,24 @@ const path = require('path');
 const fs = require('fs');
 const router = express.Router();
 const { verifyCsrf, createRateLimiter } = require('../middleware/security');
-const { verifyPeerRequest, verifyInboundApi, normalizePeerOrigin } = require('../lib/peer_auth');
+const { verifyPeerRequest, verifyInboundApi, generateSecret } = require('../lib/peer_auth');
 const { sendPeerRequest, notifyPeerActivated } = require('../lib/peer_client');
-const { getPublicBaseUrl, buildPeerId } = require('../lib/instance');
+const { getPublicBaseUrl, normalizePeerOrigin } = require('../lib/instance');
 const { UPLOADS_DIR } = require('../config/paths');
+const { isAdmin } = require('../lib/roles');
 
 const peerApiLimiter = createRateLimiter({ windowMs: 60_000, max: 60 });
 
 function ensureAuthenticated(req, res, next) {
     if (req.isAuthenticated()) return next();
     res.redirect('/auth/login');
+}
+
+function adminDenied(req, res) {
+    if (req.accepts('html')) {
+        return res.redirect('/settings?error=Admin+only');
+    }
+    return res.status(403).json({ error: 'Admin only' });
 }
 
 router.use('/api/peers', peerApiLimiter);
@@ -34,9 +42,13 @@ router.post('/api/peers/request', express.json(), async (req, res) => {
             return res.status(400).json({ error: 'target_username, requester_origin, requester_username required' });
         }
 
-        const target = db.prepare('SELECT id, username FROM users WHERE username = ?').get(targetUsername);
+        const target = db.prepare('SELECT id, username, role FROM users WHERE username = ?').get(targetUsername);
         if (!target) {
             return res.status(404).json({ error: 'Target user not found on this instance' });
+        }
+
+        if (!isAdmin(target)) {
+            return res.status(403).json({ error: 'Peer requests may only target instance admins' });
         }
 
         const existing = db.prepare(`
@@ -92,9 +104,13 @@ router.post('/api/peers/activate', express.json(), (req, res) => {
             return res.status(403).json({ error: 'Invalid peer signature' });
         }
 
-        const localUser = db.prepare('SELECT id FROM users WHERE username = ?').get(remoteUsername);
+        const localUser = db.prepare('SELECT id, username, role FROM users WHERE username = ?').get(remoteUsername);
         if (!localUser) {
             return res.status(404).json({ error: 'Local user not found' });
+        }
+
+        if (!isAdmin(localUser)) {
+            return res.status(403).json({ error: 'Peer activation requires an instance admin' });
         }
 
         const existing = db.prepare(`
@@ -131,6 +147,10 @@ router.get('/api/peers/books/:id', async (req, res) => {
         const book = db.prepare('SELECT * FROM books WHERE id = ?').get(req.params.id);
         if (!book) return res.status(404).json({ error: 'Book not found' });
 
+        if (!isAdminUserId(book.author_id)) {
+            return res.status(403).json({ error: 'Peer access is limited to admin-authored works' });
+        }
+
         const auth = verifyInboundApi(req, book.author_id);
         if (!auth) {
             return res.status(403).json({ error: 'Peer access denied' });
@@ -159,8 +179,12 @@ router.get('/api/peers/books/:id', async (req, res) => {
     }
 });
 
-/** Logged-in: initiate outbound peer request to remote instance. */
+/** Logged-in admin: initiate outbound peer request to remote instance. */
 router.post('/settings/peers/request', ensureAuthenticated, verifyCsrf, async (req, res) => {
+    if (!isAdmin(req.user)) {
+        return adminDenied(req, res);
+    }
+
     try {
         const peerOrigin = normalizePeerOrigin(req.body.peer_origin || '');
         const remoteUsername = (req.body.remote_username || '').trim();
@@ -203,6 +227,10 @@ router.post('/settings/peers/request', ensureAuthenticated, verifyCsrf, async (r
 });
 
 router.post('/collaborators/peer-accept/:id', ensureAuthenticated, verifyCsrf, async (req, res) => {
+    if (!isAdmin(req.user)) {
+        return adminDenied(req, res);
+    }
+
     try {
         const rel = db.prepare(`
             SELECT * FROM peer_relationships
@@ -240,6 +268,10 @@ router.post('/collaborators/peer-accept/:id', ensureAuthenticated, verifyCsrf, a
 });
 
 router.post('/collaborators/peer-reject/:id', ensureAuthenticated, verifyCsrf, (req, res) => {
+    if (!isAdmin(req.user)) {
+        return adminDenied(req, res);
+    }
+
     const rel = db.prepare(`
         SELECT id FROM peer_relationships
         WHERE id = ? AND local_user_id = ? AND direction = 'inbound' AND status = 'pending'
@@ -257,6 +289,10 @@ router.post('/collaborators/peer-reject/:id', ensureAuthenticated, verifyCsrf, (
 });
 
 router.post('/settings/peers/revoke/:id', ensureAuthenticated, verifyCsrf, (req, res) => {
+    if (!isAdmin(req.user)) {
+        return adminDenied(req, res);
+    }
+
     db.prepare(`
         UPDATE peer_relationships
         SET status = 'revoked', revoked_at = CURRENT_TIMESTAMP

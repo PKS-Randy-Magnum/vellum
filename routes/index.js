@@ -5,7 +5,7 @@ const db = require('../db');
 const { render: renderMd } = require('../lib/mini_markdown');
 const { groupBooksForProfile, partLabel } = require('../lib/book_grouping');
 const { parseTechTagsJson } = require('../lib/project_tags');
-const { getCollaboratorStatus } = require('../lib/access_control');
+const { getInstanceOwnerUsername } = require('../lib/roles');
 const { DATA_DIR } = require('../config/paths');
 const router = express.Router();
 
@@ -38,7 +38,7 @@ function parseLinksJson(raw) {
 }
 
 function siteOwnerUsername() {
-    return process.env.SITE_OWNER_USERNAME || 'admin';
+    return getInstanceOwnerUsername();
 }
 
 /* GET Welcome (about the site itself, not the site owner) */
@@ -147,11 +147,10 @@ router.get('/u/:username', (req, res) => {
         const author = db.prepare('SELECT * FROM users WHERE username = ?').get(req.params.username);
         if (!author) return res.status(404).render('error', { message: 'Author not found' });
 
-        const books = db.prepare(`
-            SELECT * FROM books
-            WHERE author_id = ? AND published = 1
-            ORDER BY created_at DESC
-        `).all(author.id);
+        const booksQuery = req.isAuthenticated()
+            ? `SELECT * FROM books WHERE author_id = ? ORDER BY created_at DESC`
+            : `SELECT * FROM books WHERE author_id = ? AND published = 1 ORDER BY created_at DESC`;
+        const books = db.prepare(booksQuery).all(author.id);
 
         const collections = db.prepare(`
             SELECT * FROM book_collections
@@ -179,11 +178,6 @@ router.get('/u/:username', (req, res) => {
             tags: parseTechTagsJson(p.tech_tags)
         }));
 
-        let collaboratorStatus = null;
-        if (req.user && req.user.id !== author.id) {
-            collaboratorStatus = getCollaboratorStatus(req.user.id, author.id);
-        }
-
         res.render('author_public', {
             author: author,
             bookCollections: grouped.collections,
@@ -192,7 +186,6 @@ router.get('/u/:username', (req, res) => {
             posts: posts,
             projects: projects,
             links: parseLinksJson(author.links_json),
-            collaboratorStatus,
             profileMsg: req.query.msg || null,
             profileError: req.query.error || null,
             title: (author.display_name && author.display_name.trim()) ? author.display_name : author.username
