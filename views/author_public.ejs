@@ -57,6 +57,13 @@
         <% } %>
       </div>
 
+      <% const venmoLink = (links || []).find(function(l) { return /venmo\.com/i.test(l.url || ''); }); %>
+      <% if (venmoLink) { %>
+        <p style="font-size: 0.9rem; color: #aaa; margin: 0 0 0.75rem; max-width: 740px; line-height: 1.6;">
+          Thanks for checking this out. Vellum is free and open source — no payment expected. If you enjoy my work and want to leave a tip, my <a href="<%= venmoLink.url %>" target="_blank" rel="noopener">Venmo</a> is below. Totally optional; donations are appreciated but definitely not expected.
+        </p>
+      <% } %>
+
       <div style="max-width: 740px; color: #ccc; line-height: 1.6;">
         <% if (author.bio && author.bio.trim()) { %>
           <p style="white-space: pre-wrap; margin-bottom: 0;"><%= author.bio %></p>
