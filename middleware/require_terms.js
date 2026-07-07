@@ -7,6 +7,8 @@ function isExemptPath(req) {
     if (p === '/auth/terms') return true;
     if (p === '/auth/login' || p === '/auth/register') return true;
     if (p.startsWith('/api/peers')) return true;
+    if (p.startsWith('/uploads/')) return true;
+    if (/^\/read\/\d+\/epub$/.test(p)) return true;
     return false;
 }
 

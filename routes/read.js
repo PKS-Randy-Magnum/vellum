@@ -119,7 +119,10 @@ router.get('/:id/epub', (req, res) => {
     const abs = path.join(UPLOADS_DIR, book.filepath);
     if (!fs.existsSync(abs)) return res.status(404).send('EPUB file missing');
 
+    const stat = fs.statSync(abs);
     res.setHeader('Content-Type', 'application/epub+zip');
+    res.setHeader('Content-Length', stat.size);
+    res.setHeader('Accept-Ranges', 'bytes');
     res.setHeader('Content-Disposition', `inline; filename="${path.basename(book.filepath)}"`);
     fs.createReadStream(abs).pipe(res);
 });
@@ -145,7 +148,7 @@ router.get('/:id', (req, res) => {
 
     res.render('reader/view', {
         book: book,
-        epubSource: `/read/${book.id}/epub`,
+        epubSource: `/uploads/${book.filepath}`,
         tipLinks: getTipLinks(book),
         comments: comments,
         currentUser: req.user || null,

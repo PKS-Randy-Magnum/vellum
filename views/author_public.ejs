@@ -149,7 +149,7 @@
               <a href="/read/<%= book.id %><%= book.published ? '?mode=public' : '' %>" role="button" class="contrast outline" style="width: 100%;">Read</a>
               <% if (book.published === 1 && (book.tip_paypal_url || book.tip_venmo_url)) { %>
               <div style="display: flex; gap: 0.35rem; flex-wrap: wrap; margin-top: 0.5rem; justify-content: center;">
-                <%- include('../partials/tip_links', {
+                <%- include('partials/tip_links', {
                   tipLinks: {
                     hasAny: true,
                     paypal: book.tip_paypal_url || null,

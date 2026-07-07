@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= book.title %></title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.slate.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.5/jszip.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/epubjs/dist/epub.min.js"></script>
+    <script src="/vendor/jszip/jszip.min.js"></script>
+    <script src="/vendor/epubjs/epub.min.js"></script>
     
     <style>
         /* --- Compact Layout --- */
@@ -16,11 +16,7 @@
         body.public-mode #sidebar { display: none !important; }
         body.public-mode #viewer-wrap { width: 100% !important; }
 
-        /* Focus mode — hide discussion sidebar for reading */
-        body.focus-mode #sidebar { display: none !important; }
-        body.focus-mode #viewer-wrap { width: 100% !important; }
-
-        #reader-toolbar {
+        #reader-toolbar { 
             height: 40px; padding: 0 1rem; display: flex; justify-content: space-between; align-items: center; 
             background: #000; border-bottom: 1px solid #333; font-size: 0.9rem;
         }
@@ -33,16 +29,14 @@
             height: 100%;
             background: #1a1a1a;
         }
-        body.public-mode #viewer-wrap,
-        body.focus-mode #viewer-wrap { width: 100% !important; }
+        body.public-mode #viewer-wrap { width: 100% !important; }
 
         #viewer { width: 100%; height: 100%; }
-        #viewer.epub-hidden { visibility: hidden; }
 
         #cover-splash {
             position: absolute;
             inset: 0;
-            z-index: 10;
+            z-index: 20;
             background: #1a1a1a;
             display: flex;
             flex-direction: column;
@@ -120,7 +114,6 @@
 
         .spread-btn.active { border-color: #b59f3b; color: #e8d9a0; }
 
-        /* Table of contents drawer */
         #toc-drawer {
             display: none;
             position: fixed;
@@ -187,9 +180,6 @@
         </div>
         <div style="display: flex; align-items: center; gap: 0.35rem;">
             <button type="button" id="btn-toc" onclick="toggleToc()" class="outline contrast" style="padding: 2px 8px; font-size: 0.75rem;">Contents</button>
-            <% if (typeof isPublic === 'undefined' || !isPublic) { %>
-            <button type="button" id="btn-focus" onclick="toggleFocus()" class="outline contrast" style="padding: 2px 8px; font-size: 0.75rem;">Focus</button>
-            <% } %>
             <span style="width: 1px; height: 1rem; background: #333; margin: 0 0.15rem;"></span>
             <span style="font-size: 0.7rem; color: #666; margin-right: 0.15rem;">Layout</span>
             <button type="button" id="btn-spread-auto" onclick="setSpread('auto')" class="outline contrast spread-btn" style="padding: 2px 8px; font-size: 0.75rem;">Auto</button>
@@ -215,11 +205,11 @@
 
     <div class="layout-container">
         <div id="viewer-wrap">
-            <div id="viewer" class="<%= (book.cover_path && !(typeof isRemote !== 'undefined' && isRemote)) ? 'epub-hidden' : '' %>"></div>
+            <div id="viewer"></div>
             <% if (book.cover_path && !(typeof isRemote !== 'undefined' && isRemote)) { %>
             <div id="cover-splash" onclick="dismissCoverAndOpen()" role="button" tabindex="0" aria-label="Begin reading">
                 <img src="/covers/<%= book.cover_path %>" alt="<%= book.title %> cover">
-                <span class="cover-hint">Click or press Next / &rarr; for contents</span>
+                <span class="cover-hint">Click or press Next / &rarr; to begin reading</span>
             </div>
             <% } %>
         </div>
@@ -232,7 +222,6 @@
     <script>
         // --- 1. Init Book ---
         const SPREAD_KEY = 'vellum_reader_spread';
-        const FOCUS_KEY = 'vellum_reader_focus';
         const MIN_SPREAD_WIDTH = 760;
         const THEME_TEXT = '#d1d1d1';
         const THEME_BG = '#1a1a1a';
@@ -240,24 +229,8 @@
 
         function getStoredSpread() {
             const v = localStorage.getItem(SPREAD_KEY);
-            return (v === 'none' || v === 'always' || v === 'auto') ? v : 'none';
+            return (v === 'none' || v === 'always' || v === 'auto') ? v : 'auto';
         }
-
-        function getStoredFocus() {
-            return localStorage.getItem(FOCUS_KEY) === '1';
-        }
-
-        function applyFocusMode(on) {
-            document.body.classList.toggle('focus-mode', on);
-            const btn = document.getElementById('btn-focus');
-            if (btn) btn.classList.toggle('active', on);
-        }
-
-        window.toggleFocus = function() {
-            const next = !document.body.classList.contains('focus-mode');
-            localStorage.setItem(FOCUS_KEY, next ? '1' : '0');
-            applyFocusMode(next);
-        };
 
         function effectiveSpread(pref) {
             if (pref !== 'auto') return pref;
@@ -279,16 +252,16 @@
         };
 
         var spreadPref = getStoredSpread();
-        applyFocusMode(getStoredFocus());
-
         const hasCoverSplash = <%= (book.cover_path && !(typeof isRemote !== 'undefined' && isRemote)) ? 'true' : 'false' %>;
-        let showingCover = hasCoverSplash;
-        let readPhase = hasCoverSplash ? 'cover' : 'toc';
+        let readPhase = hasCoverSplash ? 'cover' : 'content';
         let tocSpineIndex = null;
         let contentSpineIndex = null;
+        let readableSpineIndices = [];
         let lastLocation = null;
+        let spineReady = false;
+        let spineReadyPromise = null;
 
-        var book = ePub("<%= typeof epubSource !== 'undefined' ? epubSource : '/read/' + book.id + '/epub' %>");
+        var book = ePub("<%= typeof epubSource !== 'undefined' ? epubSource : '/uploads/' + book.filepath %>");
         var rendition = book.renderTo("viewer", {
             width: "100%",
             height: "100%",
@@ -296,6 +269,158 @@
             spread: effectiveSpread(spreadPref),
             minSpreadWidth: MIN_SPREAD_WIDTH
         });
+
+        function isTocPageHref(href) {
+            if (!href) return false;
+            const h = href.toLowerCase();
+            return h.includes('nav.xhtml') || h.endsWith('/nav') || h === 'nav.xhtml';
+        }
+
+        function isSkippedHref(href) {
+            if (!href) return true;
+            const h = href.toLowerCase();
+            if (h.includes('title_page') || h.includes('cover.xhtml') || h.includes('cover.html')) return true;
+            if (hasCoverSplash && /index_split_000/i.test(href)) return true;
+            return false;
+        }
+
+        function findTocSpineIndex(spine) {
+            for (let i = 0; i < spine.length; i++) {
+                const href = spine.get(i).href || spine.get(i).url || '';
+                if (isTocPageHref(href)) return i;
+            }
+            return null;
+        }
+
+        function findContentSpineIndex(spine) {
+            for (let i = 0; i < spine.length; i++) {
+                const href = spine.get(i).href || spine.get(i).url || '';
+                if (isSkippedHref(href) || isTocPageHref(href)) continue;
+                return i;
+            }
+            return 0;
+        }
+
+        function buildReadableSpineIndices(spine) {
+            const indices = [];
+            for (let i = 0; i < spine.length; i++) {
+                const href = spine.get(i).href || spine.get(i).url || '';
+                if (isSkippedHref(href)) continue;
+                indices.push(i);
+            }
+            return indices.length ? indices : [0];
+        }
+
+        function isSkippedSpineIndex(index) {
+            return readableSpineIndices.indexOf(index) === -1;
+        }
+
+        function getCurrentLocation() {
+            try {
+                const loc = rendition.currentLocation();
+                if (loc && loc.start) return Promise.resolve(loc);
+            } catch (e) { /* ignore */ }
+            return Promise.resolve(lastLocation);
+        }
+
+        function isAtReadableStart(loc) {
+            if (!loc || !loc.start || contentSpineIndex === null) return false;
+            if (loc.start.index !== contentSpineIndex) return false;
+            if (loc.atStart === true) return true;
+            const displayed = loc.start.displayed;
+            if (!displayed || !displayed.total) return true;
+            return displayed.page <= 1;
+        }
+
+        function isAtTocPage(loc) {
+            if (!loc || !loc.start || tocSpineIndex === null) return false;
+            return loc.start.index === tocSpineIndex;
+        }
+
+        function bounceIfSkipped() {
+            return getCurrentLocation().then(function(loc) {
+                if (!loc || !loc.start || readPhase !== 'content') return;
+                if (!isSkippedSpineIndex(loc.start.index)) return;
+                if (tocSpineIndex !== null) {
+                    readPhase = 'toc';
+                    return rendition.display(tocSpineIndex).then(applyDarkTheme);
+                }
+                if (hasCoverSplash) {
+                    showCoverSplash();
+                    return;
+                }
+                return rendition.display(contentSpineIndex);
+            });
+        }
+
+        function hideCoverSplash() {
+            const splash = document.getElementById('cover-splash');
+            if (splash) splash.classList.add('hidden');
+        }
+
+        function showCoverSplash() {
+            readPhase = 'cover';
+            const splash = document.getElementById('cover-splash');
+            if (splash) splash.classList.remove('hidden');
+        }
+
+        function openFirstChapter() {
+            readPhase = 'content';
+            hideCoverSplash();
+            const target = contentSpineIndex !== null ? contentSpineIndex : 0;
+            return rendition.display(target).then(function() {
+                applyDarkTheme();
+            });
+        }
+
+        function openTocPage() {
+            readPhase = 'toc';
+            hideCoverSplash();
+            return rendition.display(tocSpineIndex).then(function() {
+                applyDarkTheme();
+            });
+        }
+
+        function openAfterCover() {
+            const start = function() {
+                if (tocSpineIndex !== null) return openTocPage();
+                return openFirstChapter();
+            };
+            if (spineReady) return start();
+            return ensureSpineReady().then(start);
+        }
+
+        function openContent() {
+            const start = function() {
+                if (hasCoverSplash) return openAfterCover();
+                if (tocSpineIndex !== null) return openTocPage();
+                return openFirstChapter();
+            };
+            if (spineReady) return start();
+            return ensureSpineReady().then(start);
+        }
+
+        function ensureSpineReady() {
+            if (spineReady) return Promise.resolve();
+            if (!spineReadyPromise) {
+                spineReadyPromise = book.ready.then(function() {
+                    return book.loaded.spine;
+                }).then(function(spine) {
+                    tocSpineIndex = findTocSpineIndex(spine);
+                    contentSpineIndex = findContentSpineIndex(spine);
+                    readableSpineIndices = buildReadableSpineIndices(spine);
+                    spineReady = true;
+                    applyDarkTheme();
+                    updateSpreadButtons(spreadPref);
+                });
+            }
+            return spineReadyPromise;
+        }
+
+        window.dismissCoverAndOpen = function() {
+            if (readPhase !== 'cover') return Promise.resolve();
+            return openAfterCover();
+        };
 
         rendition.themes.register("dark", {
             body: { color: THEME_TEXT, background: THEME_BG },
@@ -314,17 +439,14 @@
                     margin: '0 !important',
                     padding: '0 !important'
                 },
-                'p, div, li, blockquote, span, td, th': {
-                    color: THEME_TEXT + ' !important',
-                    background: 'transparent !important',
-                    'background-color': 'transparent !important'
-                },
                 'h1, h2, h3': {
                     'margin-top': '0.5em !important',
                     'padding-top': '0 !important'
                 },
-                'h1:first-child, section > h1:first-of-type': {
-                    'margin-top': '0 !important'
+                'p, div, li, blockquote, span, td, th': {
+                    color: THEME_TEXT + ' !important',
+                    background: 'transparent !important',
+                    'background-color': 'transparent !important'
                 },
                 '.text_, .text_1, .calibre1, .calibre2, [class*="block_"]': {
                     background: 'transparent !important',
@@ -332,6 +454,12 @@
                 },
                 'a, a:visited': {
                     color: THEME_LINK + ' !important'
+                },
+                'nav, ol, ul': {
+                    'padding-left': '2em !important'
+                },
+                'nav li, ol li, ul li': {
+                    'margin': '0.35em 0 !important'
                 }
             });
             rendition.themes.select('dark');
@@ -339,112 +467,15 @@
 
         rendition.on('rendered', applyDarkTheme);
 
-        function isFrontmatterHref(href) {
-            if (!href) return true;
-            const h = href.toLowerCase();
-            return h.includes('title_page') || h.includes('cover.xhtml') || h.includes('nav.xhtml') || h.endsWith('/nav') || h === 'nav.xhtml';
-        }
-
-        function isTocHref(href) {
-            if (!href) return false;
-            const h = href.toLowerCase();
-            return h.includes('nav.xhtml') || h.endsWith('/nav') || h === 'nav.xhtml';
-        }
-
-        function showViewer() {
-            const viewer = document.getElementById('viewer');
-            if (viewer) viewer.classList.remove('epub-hidden');
-        }
-
-        function showCoverSplash() {
-            readPhase = 'cover';
-            showingCover = true;
-            const splash = document.getElementById('cover-splash');
-            if (splash) splash.classList.remove('hidden');
-            const viewer = document.getElementById('viewer');
-            if (viewer) viewer.classList.add('epub-hidden');
-        }
-
-        function resolveSpineIndices() {
-            return book.loaded.spine.then(spine => {
-                tocSpineIndex = null;
-                contentSpineIndex = null;
-                for (let i = 0; i < spine.length; i++) {
-                    const href = spine.get(i).href || spine.get(i).url || '';
-                    if (isTocHref(href)) tocSpineIndex = i;
-                    if (!isFrontmatterHref(href) && contentSpineIndex === null) contentSpineIndex = i;
-                }
-            });
-        }
-
-        function openTocPhase() {
-            showingCover = false;
-            const splash = document.getElementById('cover-splash');
-            if (splash) splash.classList.add('hidden');
-            showViewer();
-            if (tocSpineIndex !== null) {
-                readPhase = 'toc';
-                return rendition.display(tocSpineIndex);
-            }
-            return openContentPhase();
-        }
-
-        function openContentPhase() {
-            readPhase = 'content';
-            showingCover = false;
-            const splash = document.getElementById('cover-splash');
-            if (splash) splash.classList.add('hidden');
-            showViewer();
-            if (contentSpineIndex !== null) {
-                return rendition.display(contentSpineIndex);
-            }
-            return rendition.display();
-        }
-
-        window.dismissCoverAndOpen = function() {
-            if (readPhase !== 'cover') return Promise.resolve();
-            return openTocPhase();
-        };
-
         rendition.on('relocated', function(location) {
-            if (!location || !location.start) return;
-            lastLocation = location;
-            const idx = location.start.index;
-            if (idx === tocSpineIndex) {
-                readPhase = 'toc';
-            } else if (contentSpineIndex !== null && idx >= contentSpineIndex) {
-                readPhase = 'content';
-            }
+            if (location && location.start) lastLocation = location;
         });
 
-        function getCurrentLocation() {
-            try {
-                const loc = rendition.currentLocation();
-                return Promise.resolve(loc);
-            } catch (e) {
-                return Promise.resolve(lastLocation);
-            }
-        }
-
-        function isAtContentStart(loc) {
-            if (!loc || !loc.start || contentSpineIndex === null) return false;
-            if (loc.start.index !== contentSpineIndex) return false;
-            if (loc.atStart === true) return true;
-            const displayed = loc.start.displayed;
-            if (!displayed || !displayed.total) return false;
-            return displayed.page === 1;
-        }
-
-        book.ready.then(() => {
-            return resolveSpineIndices();
-        }).then(() => {
-            if (!hasCoverSplash) {
-                openTocPhase();
-            }
-            applyDarkTheme();
-            updateSpreadButtons(spreadPref);
+        ensureSpineReady().then(function() {
             loadToc();
+            if (!hasCoverSplash) return openContent();
         });
+
         const tocDrawer = document.getElementById('toc-drawer');
         const tocList = document.getElementById('toc-list');
 
@@ -453,17 +484,24 @@
             tocDrawer.classList.toggle('open', open);
         };
 
+        function jumpToHref(href) {
+            if (!href || isSkippedHref(href)) return;
+            readPhase = 'content';
+            hideCoverSplash();
+            toggleToc(false);
+            return rendition.display(href).then(function() {
+                applyDarkTheme();
+            });
+        }
+
         function renderTocItems(items, depth) {
-            items.forEach(item => {
+            items.forEach(function(item) {
+                if (item.href && isSkippedHref(item.href)) return;
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = 'toc-item depth-' + depth;
                 btn.textContent = item.label || '(untitled)';
-                btn.onclick = () => {
-                    rendition.display(item.href);
-                    readPhase = 'content';
-                    toggleToc(false);
-                };
+                btn.onclick = function() { jumpToHref(item.href); };
                 tocList.appendChild(btn);
                 if (item.subitems && item.subitems.length) {
                     renderTocItems(item.subitems, depth + 1);
@@ -472,7 +510,7 @@
         }
 
         function loadToc() {
-            book.loaded.navigation.then(nav => {
+            book.loaded.navigation.then(function(nav) {
                 tocList.innerHTML = '';
                 const toc = nav && nav.toc ? nav.toc : [];
                 if (!toc.length) {
@@ -480,7 +518,10 @@
                     return;
                 }
                 renderTocItems(toc, 1);
-            }).catch(() => {
+                if (!tocList.children.length) {
+                    tocList.innerHTML = '<div id="toc-empty">No readable chapters in the table of contents.</div>';
+                }
+            }).catch(function() {
                 tocList.innerHTML = '<div id="toc-empty">Could not load table of contents.</div>';
             });
         }
@@ -493,14 +534,14 @@
 
         function nextPage() {
             if (readPhase === 'cover') {
-                openTocPhase();
+                openAfterCover();
                 return;
             }
             if (readPhase === 'toc') {
-                openContentPhase();
+                openFirstChapter();
                 return;
             }
-            rendition.next();
+            rendition.next().then(bounceIfSkipped);
         }
 
         function prevPage() {
@@ -512,30 +553,24 @@
             }
 
             getCurrentLocation().then(function(loc) {
-                if (isAtContentStart(loc)) {
-                    openTocPhase();
+                if (isAtReadableStart(loc)) {
+                    if (tocSpineIndex !== null) {
+                        return openTocPage();
+                    }
+                    if (hasCoverSplash) {
+                        showCoverSplash();
+                        return;
+                    }
                     return;
                 }
                 return rendition.prev();
-            }).then(function() {
-                return getCurrentLocation();
-            }).then(function(newLoc) {
-                if (!newLoc || !newLoc.start) return;
-                return book.loaded.spine.then(function(spine) {
-                    const href = spine.get(newLoc.start.index).href || spine.get(newLoc.start.index).url || '';
-                    if (isFrontmatterHref(href) && !isTocHref(href)) {
-                        openTocPhase();
-                    }
-                });
-            }).catch(function() {
-                rendition.prev();
-            });
+            }).then(bounceIfSkipped);
         }
 
         document.addEventListener("keyup", (e) => {
             if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
             if (e.key == "ArrowLeft") prevPage();
-            if (e.key == "ArrowRight") nextPage();
+            if (e.key == "ArrowRight" || e.key === "Enter") nextPage();
             if (e.key === 't' || e.key === 'T') toggleToc();
             if (e.key === 'Escape') toggleToc(false);
         });
@@ -651,7 +686,11 @@
             });
         <% } %>
 
-        window.jumpTo = function(cfi) { rendition.display(cfi); };
+        window.jumpTo = function(cfi) {
+            readPhase = 'content';
+            hideCoverSplash();
+            rendition.display(cfi);
+        };
 
         window.replyTo = function(parentId) {
             const text = prompt("Reply to this thread:");

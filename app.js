@@ -13,8 +13,9 @@ const app = express();
 
 app.set('view engine', 'ejs');
 app.use(express.static('public'));
+app.use('/vendor/epubjs', express.static(path.join(__dirname, 'node_modules/epubjs/dist')));
+app.use('/vendor/jszip', express.static(path.join(__dirname, 'node_modules/jszip/dist')));
 
-// Book EPUBs are served via authenticated /read/:id/epub (not public static).
 app.use('/covers', express.static(paths.COVERS_DIR));
 app.use('/profiles', express.static(paths.PROFILES_DIR));
 
@@ -35,6 +36,9 @@ app.use(session({
 
 app.use(passport.authenticate('session'));
 app.use(requireTermsAccepted);
+
+// Gated book EPUBs — must be after session/passport (access checks need req.user).
+app.use('/uploads', require('./routes/uploads'));
 
 // --- 4. Global Variables ---
 // Makes 'user' available to all HTML templates (for the Navbar)
