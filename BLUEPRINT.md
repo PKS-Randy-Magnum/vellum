@@ -344,11 +344,7 @@ flowchart LR
 **Phase 1 — Same-instance: discoverability + request workflow**
 
 - **Directory / discovery UI:** List authors with public published work (reuse queries similar to [`routes/index.js`](/opt/vellum/routes/index.js)); optional search by display name / username.
-- **Access requests (local peers):** User A requests access to User B’s non-public work (or a generic “collaborator request”). Store **`access_requests`** (or similarly named) table: `requester_id`, `target_user_id`, `status` (`pending` | `accepted` | `rejected`), `created_at`, `resolved_at`.
-- **Inbox for B:** Route + view for pending requests; accept/reject updates row.
-- **Enforcement:** Extend [`routes/read.js`](/opt/vellum/routes/read.js) (and post routes if needed): if book/post is unpublished, allow **author**, **requester with accepted relationship to author**, or legacy rules—deny others.
-
-This phase validates UX and DB rules **before** any cross-host HTTP.
+- **Same-instance access (shipped):** All logged-in members share draft access; no `access_requests` table (removed 2026-07-07).
 
 **Phase 2 — Cross-instance: identities + peer tokens**
 
@@ -367,8 +363,7 @@ This phase validates UX and DB rules **before** any cross-host HTTP.
 
 Sketch only—exact columns decided at implementation time:
 
-- **`access_requests`** (Phase 1): local request queue.
-- **`peer_relationships`** or extended requests with `peer_origin`, `remote_user_ref`: ties local user to approved peer (local or remote row shape TBD).
+- **`peer_relationships`**: cross-instance admin peer queue and secrets.
 - **Secrets:** Never store remote passwords; store **relationship tokens** or **signing keys** hashed like passwords.
 
 ### Where to implement (when coding)

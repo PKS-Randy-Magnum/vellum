@@ -6,7 +6,6 @@
         <h2>Manage your works and profile</h2>
     </hgroup>
     <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
-        <a href="/settings" role="button" class="secondary outline">Edit Profile</a>
         <a href="/author/posts" role="button" class="secondary outline">Manage Posts</a>
         <a href="/author/projects" role="button" class="secondary outline">Manage Projects</a>
         <a href="/author/collections" role="button" class="secondary outline">Manage Collections</a>
@@ -31,6 +30,10 @@
         </a>
     <% }); %>
 </div>
+
+<% if (typeof recompiled !== 'undefined' && recompiled) { %>
+    <p style="color: #8f8; margin-bottom: 1rem;">EPUB recompiled successfully from stored markdown.</p>
+<% } %>
 
 <figure>
     <table role="grid">
@@ -75,6 +78,14 @@
                     <td style="display: flex; gap: 10px;">
                         <a href="/read/<%= book.id %>" role="button" class="outline contrast" style="padding: 2px 10px; font-size: 0.8rem;">View</a>
                         <a href="/author/edit/<%= book.id %>" role="button" class="outline secondary" style="padding: 2px 10px; font-size: 0.8rem;">Edit</a>
+                        <% if (book.content_md) { %>
+                        <form action="/author/recompile/<%= book.id %>" method="post"
+                              onsubmit="return confirm('Rebuild EPUB from stored markdown? Re-upload DOCX after Word edits.');"
+                              style="margin: 0;">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <button type="submit" class="outline secondary" style="padding: 2px 10px; font-size: 0.8rem;">Recompile</button>
+                        </form>
+                        <% } %>
                         <form action="/author/toggle-publish/<%= book.id %>" method="post" style="margin: 0;">
                             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                             <button type="submit" class="outline <%= book.published ? 'secondary' : 'primary' %>" style="padding: 2px 10px; font-size: 0.8rem;">

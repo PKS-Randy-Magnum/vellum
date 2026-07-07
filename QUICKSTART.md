@@ -94,6 +94,12 @@ Admins can delete members from **Members** (`/admin/members`). Deletion removes 
 
 You cannot delete yourself or other admins.
 
+## Passwords
+
+- **Change your password:** Settings → Change password (requires current password).
+- **Admin reset:** Members → **Reset password** generates a one-time temporary password to share with the member.
+- No email-based forgot-password flow yet.
+
 ## Credit
 
 Vellum is open source (AGPL-3.0). If you use or deploy it, please credit [PKS-Randy-Magnum](https://github.com/PKS-Randy-Magnum) and link to [the repository](https://github.com/PKS-Randy-Magnum/vellum).

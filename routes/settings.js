@@ -8,6 +8,7 @@ const { verifyCsrf } = require('../middleware/security');
 const { PROFILES_DIR } = require('../config/paths');
 const { getPublicBaseUrl, buildPeerId } = require('../lib/instance');
 const { isAdmin } = require('../lib/roles');
+const { verifyPassword, setUserPassword } = require('../lib/passwords');
 
 function normalizeOptionalString(v) {
     if (typeof v !== 'string') return null;
@@ -131,6 +132,7 @@ router.get('/', ensureAuthenticated, (req, res) => {
         publicBaseUrl: getPublicBaseUrl(),
         peerId: userIsAdmin ? buildPeerId(user.username) : null,
         message: req.query.saved === '1' ? 'Profile updated successfully.' : null,
+        passwordMsg: req.query.password_changed === '1' ? 'Password updated successfully.' : null,
         peerMsg: req.query.peer_msg || null,
         peerError: req.query.peer_error || null,
         error: req.query.error ? String(req.query.error).replace(/\+/g, ' ') : null
@@ -196,11 +198,33 @@ router.post('/update', ensureAuthenticated, upload.fields([
             publicBaseUrl: getPublicBaseUrl(),
             peerId: isAdmin(req.user) ? buildPeerId(user.username) : null,
             message: null,
+            passwordMsg: null,
             peerMsg: null,
             peerError: null,
             error: err.message || 'Error updating profile.'
         });
     }
+});
+
+router.post('/password', ensureAuthenticated, verifyCsrf, (req, res) => {
+    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
+    const current = req.body.current_password || '';
+    const next = req.body.new_password || '';
+    const confirm = req.body.confirm_password || '';
+
+    if (!verifyPassword(current, user.password_hash)) {
+        return res.redirect('/settings?error=Current+password+is+incorrect');
+    }
+    if (next !== confirm) {
+        return res.redirect('/settings?error=New+passwords+do+not+match');
+    }
+
+    const result = setUserPassword(user.id, next);
+    if (!result.ok) {
+        return res.redirect(`/settings?error=${encodeURIComponent(result.error)}`);
+    }
+
+    res.redirect('/settings?password_changed=1');
 });
 
 module.exports = router;
