@@ -145,10 +145,6 @@ for f in migrations/2026*.js; do node "$f"; done
 
 Or run individually from `20260430_drop_unused_columns.js` through `20260708_terms_tips_messages.js`.
 
-## Support
-
-Thanks for checking this out. Vellum is free and open source — no payment expected. If you enjoy my work and want to leave a tip, use my [Venmo](https://venmo.com/ejs0118). Totally optional; donations are appreciated but definitely not expected.
-
 ## License & attribution
 
 Vellum is released under the [GNU Affero General Public License v3.0](./LICENSE).
