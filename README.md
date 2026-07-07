@@ -147,7 +147,7 @@ Or run individually from `20260430_drop_unused_columns.js` through `20260708_ter
 
 ## Support
 
-Thanks for checking this out. Vellum is free and open source — no payment expected. If you enjoy my work and want to leave a tip, my [Venmo](https://venmo.com/ejs0118) is below. Totally optional; donations are appreciated but definitely not expected.
+Thanks for checking this out. Vellum is free and open source — no payment expected. If you enjoy my work and want to leave a tip, use my [Venmo](https://venmo.com/ejs0118). Totally optional; donations are appreciated but definitely not expected.
 
 ## License & attribution
 

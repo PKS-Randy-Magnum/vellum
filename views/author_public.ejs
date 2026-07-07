@@ -60,7 +60,7 @@
       <% const venmoLink = (links || []).find(function(l) { return /venmo\.com/i.test(l.url || ''); }); %>
       <% if (venmoLink) { %>
         <p style="font-size: 0.9rem; color: #aaa; margin: 0 0 0.75rem; max-width: 740px; line-height: 1.6;">
-          Thanks for checking this out. Vellum is free and open source — no payment expected. If you enjoy my work and want to leave a tip, my <a href="<%= venmoLink.url %>" target="_blank" rel="noopener">Venmo</a> is below. Totally optional; donations are appreciated but definitely not expected.
+          Thanks for checking this out. Vellum is free and open source — no payment expected. If you enjoy my work and want to leave a tip, use my <a href="<%= venmoLink.url %>" target="_blank" rel="noopener">Venmo</a>. Totally optional; donations are appreciated but definitely not expected.
         </p>
       <% } %>
 
