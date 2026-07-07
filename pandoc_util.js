@@ -34,28 +34,58 @@ function docxToMarkdown(inputPath) {
 }
 
 /**
- * Convert Markdown to EPUB.
- * @param {string} markdown - Markdown content
+ * Convert Markdown to EPUB with chapter splits and table of contents.
+ * @param {string} markdown - Markdown content (use # / ## for chapter headings from DOCX Heading 1/2)
  * @param {string} outputBasename - filename without extension
+ * @param {{ title?: string, coverPath?: string }} [options]
  * @returns {Promise<string>} - final EPUB filename (relative to UPLOAD_DIR)
  */
-function markdownToEpub(markdown, outputBasename) {
+function markdownToEpub(markdown, outputBasename, options = {}) {
   return new Promise((resolve, reject) => {
     const tempMd  = path.join(UPLOAD_DIR, `build-${Date.now()}.md`);
     const outEpub = path.join(UPLOAD_DIR, `${outputBasename}.epub`);
+    const hasTitle = Boolean(options.title);
+    const hasCover = options.coverPath && fs.existsSync(options.coverPath);
+    const metaFile = (hasTitle || hasCover)
+      ? path.join(UPLOAD_DIR, `meta-${Date.now()}.yaml`)
+      : null;
 
     fs.writeFile(tempMd, markdown, 'utf8', (err) => {
       if (err) return reject(err);
 
-      const cssArg = fs.existsSync(EPUB_CSS) ? ` --css="${EPUB_CSS}"` : '';
-      const cmd = `pandoc "${tempMd}" -t epub3 -o "${outEpub}"${cssArg}`;
+      function runPandoc() {
+        const parts = [
+          `pandoc "${tempMd}" -t epub3 -o "${outEpub}"`,
+        ];
+        if (fs.existsSync(EPUB_CSS)) parts.push(`--css="${EPUB_CSS}"`);
+        if (metaFile) parts.push(`--metadata-file="${metaFile}"`);
+        if (hasCover) parts.push(`--epub-cover-image="${options.coverPath}"`);
+        parts.push('--split-level=1', '--toc', '--toc-depth=2');
+        const cmd = parts.join(' ');
 
-      exec(cmd, (error, stdout, stderr) => {
-        try { fs.unlinkSync(tempMd); } catch (e) {}
+        exec(cmd, (error, stdout, stderr) => {
+          try { fs.unlinkSync(tempMd); } catch (e) {}
+          if (metaFile) {
+            try { fs.unlinkSync(metaFile); } catch (e) {}
+          }
 
-        if (error) return reject(new Error(stderr || error.message));
-        resolve(path.basename(outEpub));
-      });
+          if (error) return reject(new Error(stderr || error.message));
+          resolve(path.basename(outEpub));
+        });
+      }
+
+      if (metaFile) {
+        const metaLines = [];
+        if (hasTitle) metaLines.push(`title: ${JSON.stringify(options.title)}`);
+        if (hasCover) metaLines.push('titlepage: false');
+        const yaml = metaLines.join('\n') + '\n';
+        fs.writeFile(metaFile, yaml, 'utf8', (metaErr) => {
+          if (metaErr) return reject(metaErr);
+          runPandoc();
+        });
+      } else {
+        runPandoc();
+      }
     });
   });
 }
