@@ -1,0 +1,46 @@
+<%- include('../partials/header') %>
+
+<article>
+    <p><a href="/settings" class="secondary">← Back to Settings</a></p>
+
+    <hgroup>
+        <h1>Peer drafts</h1>
+        <h2><%= rel.remote_username %> @ <%= peerOrigin %></h2>
+    </hgroup>
+
+    <p style="color:#aaa;font-size:0.9rem;margin-bottom:1.5rem;">
+        Unpublished works by this instance’s admin, shared via your peer link.
+    </p>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+        <p style="color:#f88;"><%= error %></p>
+    <% } %>
+
+    <% if (!books.length) { %>
+        <p>No unpublished admin drafts on this peer right now.</p>
+    <% } else { %>
+        <div class="grid">
+            <% books.forEach(function(book) { %>
+                <article style="display:flex;flex-direction:column;height:100%;padding:1rem;border:1px solid var(--pico-muted-border-color);border-radius:8px;">
+                    <div style="height:200px;overflow:hidden;background:#111;display:flex;align-items:center;justify-content:center;margin-bottom:1rem;border-radius:6px;">
+                        <% if (book.coverUrl) { %>
+                            <img src="<%= book.coverUrl %>" alt="" style="height:100%;width:auto;max-width:100%;object-fit:contain;">
+                        <% } else { %>
+                            <span style="color:#666;">No cover</span>
+                        <% } %>
+                    </div>
+                    <header style="margin-bottom:0.5rem;">
+                        <strong><%= book.title %></strong>
+                        <br>
+                        <small style="color:#888;"><%= book.authorDisplayName %></small>
+                    </header>
+                    <footer style="margin-top:auto;">
+                        <a href="<%= book.readHref %>" role="button" class="contrast outline" style="width:100%;">Read</a>
+                    </footer>
+                </article>
+            <% }); %>
+        </div>
+    <% } %>
+</article>
+
+<%- include('../partials/footer') %>

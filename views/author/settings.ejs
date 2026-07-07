@@ -139,7 +139,10 @@
                                 <td><%= rel.remote_username %> @ <%= rel.peer_origin %></td>
                                 <td><%= rel.direction %></td>
                                 <td><%= rel.status %></td>
-                                <td>
+                                <td style="display:flex;gap:0.35rem;flex-wrap:wrap;align-items:center;">
+                                    <% if (rel.status === 'active' && rel.direction === 'outbound') { %>
+                                        <a href="/settings/peers/library/<%= rel.id %>" role="button" class="outline contrast" style="padding:2px 8px;font-size:0.75rem;">Browse drafts</a>
+                                    <% } %>
                                     <% if (rel.status === 'active') { %>
                                         <form action="/settings/peers/revoke/<%= rel.id %>" method="post" style="margin:0;">
                                             <input type="hidden" name="_csrf" value="<%= csrfToken %>">

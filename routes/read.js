@@ -57,7 +57,6 @@ router.get('/remote/:relId/:bookId', async (req, res) => {
     try {
         const remoteRes = await fetchRemoteBook({
             peerOrigin: rel.peer_origin,
-            peerUsername: req.user.username,
             localUsername: req.user.username,
             secret: rel.secret_hash,
             bookId: req.params.bookId
@@ -97,7 +96,6 @@ router.get('/remote/:relId/:bookId/epub', async (req, res) => {
     try {
         const remoteRes = await fetchRemoteBook({
             peerOrigin: rel.peer_origin,
-            peerUsername: req.user.username,
             localUsername: req.user.username,
             secret: rel.secret_hash,
             bookId: req.params.bookId

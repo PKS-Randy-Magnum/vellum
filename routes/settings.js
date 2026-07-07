@@ -9,6 +9,7 @@ const { PROFILES_DIR } = require('../config/paths');
 const { getPublicBaseUrl, buildPeerId } = require('../lib/instance');
 const { isAdmin } = require('../lib/roles');
 const { verifyPassword, setUserPassword } = require('../lib/passwords');
+const { loadPeerDraftLibrary } = require('../lib/peer_books');
 
 function normalizeOptionalString(v) {
     if (typeof v !== 'string') return null;
@@ -225,6 +226,34 @@ router.post('/password', ensureAuthenticated, verifyCsrf, (req, res) => {
     }
 
     res.redirect('/settings?password_changed=1');
+});
+
+router.get('/peers/library/:relId', ensureAuthenticated, async (req, res) => {
+    if (!isAdmin(req.user)) {
+        return res.redirect('/settings?error=Admin+only');
+    }
+
+    const relId = parseInt(req.params.relId, 10);
+    if (!Number.isFinite(relId)) {
+        return res.redirect('/settings?peer_error=Invalid+peer');
+    }
+
+    try {
+        const result = await loadPeerDraftLibrary(req.user.id, req.user.username, relId);
+        if (!result.ok) {
+            return res.redirect(`/settings?peer_error=${encodeURIComponent(result.error)}`);
+        }
+
+        res.render('author/peer_library', {
+            rel: result.rel,
+            peerOrigin: result.peerOrigin,
+            books: result.books,
+            error: null,
+        });
+    } catch (err) {
+        console.error(err);
+        res.redirect(`/settings?peer_error=${encodeURIComponent(err.message || 'Failed to load peer library')}`);
+    }
 });
 
 module.exports = router;

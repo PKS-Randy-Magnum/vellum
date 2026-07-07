@@ -4,7 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const router = express.Router();
 const { verifyCsrf, createRateLimiter } = require('../middleware/security');
-const { verifyPeerRequest, verifyInboundApi, generateSecret } = require('../lib/peer_auth');
+const { verifyPeerRequest, verifyInboundApi, verifyInboundPeer, generateSecret } = require('../lib/peer_auth');
 const { sendPeerRequest, notifyPeerActivated } = require('../lib/peer_client');
 const { getPublicBaseUrl, normalizePeerOrigin } = require('../lib/instance');
 const { UPLOADS_DIR } = require('../config/paths');
@@ -138,6 +138,35 @@ router.post('/api/peers/activate', express.json(), (req, res) => {
         res.json({ ok: true });
     } catch (err) {
         console.error('peer activate error:', err);
+        res.status(500).json({ error: 'Internal error' });
+    }
+});
+
+/** List unpublished admin-authored drafts for authenticated peer. */
+router.get('/api/peers/books', (req, res) => {
+    try {
+        const auth = verifyInboundPeer(req);
+        if (!auth) {
+            return res.status(403).json({ error: 'Peer access denied' });
+        }
+
+        if (!isAdminUserId(auth.localUserId)) {
+            return res.status(403).json({ error: 'Peer access requires an instance admin host' });
+        }
+
+        const books = db.prepare(`
+            SELECT books.id, books.title, books.cover_path,
+                   users.username AS author_username,
+                   users.display_name AS author_display_name
+            FROM books
+            JOIN users ON books.author_id = users.id
+            WHERE books.author_id = ? AND books.published = 0
+            ORDER BY books.created_at DESC
+        `).all(auth.localUserId);
+
+        res.json({ books });
+    } catch (err) {
+        console.error('peer book list error:', err);
         res.status(500).json({ error: 'Internal error' });
     }
 });
