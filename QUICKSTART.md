@@ -9,17 +9,23 @@ For developers and operators, see [README.md](./README.md) and [BLUEPRINT.md](./
 Vellum is a self-hosted site for authors: public profiles, a blog, and books (EPUB/DOCX) with an in-browser reader.
 
 1. Get a Linux server (or VM) with Node.js and [Pandoc](https://pandoc.org/installing.html).
-2. Clone the repo and install dependencies:
+2. Get the code — **pick one:**
+   - **Stable (recommended):** [Latest release](https://github.com/PKS-Randy-Magnum/vellum/releases/latest) → download zip, or:
+     ```bash
+     git clone https://github.com/PKS-Randy-Magnum/vellum.git
+     cd vellum
+     git checkout v0.1.1
+     ```
+   - **Bleeding edge:** `git clone` and stay on `main`.
+3. Install and configure:
    ```bash
-   git clone https://github.com/PKS-Randy-Magnum/vellum.git
-   cd vellum
    npm ci
    cp .env.example .env
    ```
-3. Edit `.env`: set a long random `SESSION_SECRET` and your admin username in `SITE_OWNER_USERNAME`.
-4. Run migrations after pulling updates (see README pre-change checklist).
-5. Start the app: `node app.js` (or your systemd service).
-6. Open `http://localhost:3000`, log in as admin, go to **Members** to generate invite tokens.
+4. Edit `.env`: set a long random `SESSION_SECRET` and your admin username in `SITE_OWNER_USERNAME`.
+5. Run migrations after pulling updates (see README pre-change checklist).
+6. Start the app: `node app.js` (or your systemd service).
+7. Open `http://localhost:3000`, log in as admin, go to **Members** to generate invite tokens.
 
 ## Roles
 

@@ -1,18 +1,40 @@
 # Vellum
 
-**Open source & self-hosted.** Vellum is free to use, modify, and deploy on your
-own server. If you run it (or a fork), please credit the original author:
-[**PKS-Randy-Magnum**](https://github.com/PKS-Randy-Magnum) ·
-[github.com/PKS-Randy-Magnum/vellum](https://github.com/PKS-Randy-Magnum/vellum)
+**Open source & self-hosted** publishing platform for authors — public profiles, blog, in-browser EPUB reader, invite-only collaborators, and admin-to-admin peer sharing for drafts.
 
-Licensed under [AGPL-3.0](./LICENSE). See [NOTICE](./NOTICE) for attribution
-guidance.
+[![Release](https://img.shields.io/github/v/release/PKS-Randy-Magnum/vellum?label=latest)](https://github.com/PKS-Randy-Magnum/vellum/releases/latest)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](./LICENSE)
 
-**New here?** See **[QUICKSTART.md](./QUICKSTART.md)** for a plain-language setup guide (roles, invites, peers, going public).
+**Latest stable:** [v0.1.1](https://github.com/PKS-Randy-Magnum/vellum/releases/latest) · **Bleeding edge:** clone `main` (may change daily).  
+*v0.1.0 predates reader fixes — use v0.1.1 or newer.*
 
-**System map and roadmap:** Everything operational—routes, DB layout, deployment, cross-instance phases—is documented only in [`BLUEPRINT.md`](./BLUEPRINT.md).
+If you use or deploy Vellum, please credit [**PKS-Randy-Magnum**](https://github.com/PKS-Randy-Magnum) · [github.com/PKS-Randy-Magnum/vellum](https://github.com/PKS-Randy-Magnum/vellum). Licensed under [AGPL-3.0](./LICENSE) — see [NOTICE](./NOTICE).
 
-Vellum is a lightweight, publishing-forward web app for professional authors:
+| Start here | For |
+|------------|-----|
+| **[QUICKSTART.md](./QUICKSTART.md)** | Plain-language install, roles, invites, peers, going public |
+| **[Releases](https://github.com/PKS-Randy-Magnum/vellum/releases/latest)** | Stable download (zip) or version to `git checkout` |
+| **[BLUEPRINT.md](./BLUEPRINT.md)** | Routes, DB, deployment, roadmap (operators/developers) |
+
+## Get started
+
+**Requirements:** Linux (or similar), [Node.js](https://nodejs.org/) LTS, [Pandoc](https://pandoc.org/installing.html).
+
+```bash
+git clone https://github.com/PKS-Randy-Magnum/vellum.git
+cd vellum
+git checkout v0.1.1          # recommended — skip for latest main
+npm ci
+cp .env.example .env         # set SESSION_SECRET and SITE_OWNER_USERNAME
+for f in migrations/2026*.js; do node "$f"; done
+node app.js
+```
+
+Open `http://localhost:3000`. Full walkthrough: **[QUICKSTART.md](./QUICKSTART.md)**.
+
+**No git?** On the [Releases](https://github.com/PKS-Randy-Magnum/vellum/releases/latest) page, download **Source code (zip)**, unzip, then run `npm ci` and the steps above from inside the folder.
+
+## What it does
 
 - Public author profiles that read like a personal site/CV
 - Blog posts (Markdown stored, rendered safely)
@@ -28,10 +50,11 @@ Vellum is a lightweight, publishing-forward web app for professional authors:
 - Node.js (current LTS recommended)
 - `pandoc` (required for DOCX import and Markdown → EPUB compilation)
 
-## Quick start (development)
+## Quick start (local dev)
+
+If you already cloned the repo (see **Get started** above):
 
 ```bash
-cd /opt/vellum
 npm ci
 cp .env.example .env
 node app.js
@@ -108,15 +131,16 @@ Invite-only registration uses one-time invite tokens stored in SQLite.
 
 **Admin UI (recommended):** `/admin/members` → **Generate invite token**
 
-**CLI fallback:**
+**CLI fallback** (from your clone directory):
+
 ```bash
-node /opt/vellum/scripts/generate_token.js
+node scripts/generate_token.js
 ```
 
 Run each idempotent migration script under `migrations/` **once**, in filename order, after pulling updates:
 
 ```bash
-for f in /opt/vellum/migrations/2026*.js; do node "$f"; done
+for f in migrations/2026*.js; do node "$f"; done
 ```
 
 Or run individually from `20260430_drop_unused_columns.js` through `20260708_terms_tips_messages.js`.
