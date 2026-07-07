@@ -71,7 +71,11 @@ Requirements:
 
 **Linking:** Admin → **Settings** → peer section → enter the other instance URL and their **admin** username → send request. The other admin accepts in **Inbox**.
 
-Peers only access **admin-authored** drafts on each instance—not member ("minion") drafts.
+**Reading peer drafts:** After the link is active, go to **Settings** → **Peer relationships** → **Browse drafts** on an outbound peer. That lists unpublished works by that instance’s admin (cover, title, author). Click **Read** to open them in your browser.
+
+Manual fallback (same result): `/read/remote/<relId>/<bookId>` — `relId` is the outbound relationship id on your instance; `bookId` is the book id on the peer instance.
+
+Peers only access **admin-authored unpublished** work on each instance—not member (“minion”) drafts. Published books on a peer are already public on their instance.
 
 ### Making your instance public
 

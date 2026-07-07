@@ -113,10 +113,13 @@ Invite-only registration uses one-time invite tokens stored in SQLite.
 node /opt/vellum/scripts/generate_token.js
 ```
 
-Run idempotent migrations under `migrations/` after schema changes (see pre-change checklist above). Example:
+Run each idempotent migration script under `migrations/` **once**, in filename order, after pulling updates:
+
 ```bash
-node /opt/vellum/migrations/20260707_instance_roles.js
+for f in /opt/vellum/migrations/2026*.js; do node "$f"; done
 ```
+
+Or run individually from `20260430_drop_unused_columns.js` through `20260708_terms_tips_messages.js`.
 
 ## License & attribution
 
