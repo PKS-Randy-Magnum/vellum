@@ -44,7 +44,7 @@
                     </li>
                     <li>
                         <a href="/collaborators/inbox" class="<%= page === 'collaborators' ? 'contrast' : 'secondary' %>">
-                            Inbox
+                            Inbox<% if (typeof unreadMessageCount !== 'undefined' && unreadMessageCount > 0) { %> (<%= unreadMessageCount %>)<% } %>
                         </a>
                     </li>
                     <li>

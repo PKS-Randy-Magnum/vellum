@@ -8,7 +8,8 @@ const { verifyPeerRequest, verifyInboundApi, generateSecret } = require('../lib/
 const { sendPeerRequest, notifyPeerActivated } = require('../lib/peer_client');
 const { getPublicBaseUrl, normalizePeerOrigin } = require('../lib/instance');
 const { UPLOADS_DIR } = require('../config/paths');
-const { isAdmin } = require('../lib/roles');
+const { isAdmin, isAdminUserId } = require('../lib/roles');
+const { receivePeerMessage } = require('../lib/messages');
 
 const peerApiLimiter = createRateLimiter({ windowMs: 60_000, max: 60 });
 
@@ -156,15 +157,6 @@ router.get('/api/peers/books/:id', async (req, res) => {
             return res.status(403).json({ error: 'Peer access denied' });
         }
 
-        if (book.published === 1) {
-            return res.json({
-                id: book.id,
-                title: book.title,
-                published: true,
-                epub_url: `${getPublicBaseUrl()}/uploads/${book.filepath}`
-            });
-        }
-
         const abs = path.join(UPLOADS_DIR, book.filepath);
         if (!fs.existsSync(abs)) {
             return res.status(404).json({ error: 'EPUB file missing on disk' });
@@ -172,9 +164,48 @@ router.get('/api/peers/books/:id', async (req, res) => {
 
         res.setHeader('Content-Type', 'application/epub+zip');
         res.setHeader('Content-Disposition', `inline; filename="${book.filepath}"`);
+        res.setHeader('X-Vellum-Title', book.title || '');
         fs.createReadStream(abs).pipe(res);
     } catch (err) {
         console.error('peer book error:', err);
+        res.status(500).json({ error: 'Internal error' });
+    }
+});
+
+/** Inbound plain-text message from a peer instance admin. */
+router.post('/api/peers/messages', express.json(), (req, res) => {
+    try {
+        const {
+            target_username: targetUsername,
+            sender_origin: senderOrigin,
+            sender_username: senderUsername,
+            body
+        } = req.body || {};
+
+        if (!targetUsername || !senderOrigin || !senderUsername) {
+            return res.status(400).json({ error: 'target_username, sender_origin, sender_username required' });
+        }
+
+        const target = db.prepare('SELECT id, username, role FROM users WHERE username = ?').get(targetUsername);
+        if (!target) return res.status(404).json({ error: 'Target user not found' });
+        if (!isAdmin(target)) {
+            return res.status(403).json({ error: 'Peer messages may only target instance admins' });
+        }
+
+        const auth = verifyInboundApi(req, target.id);
+        if (!auth) return res.status(403).json({ error: 'Peer access denied' });
+
+        const result = receivePeerMessage({
+            targetUsername,
+            senderOrigin,
+            senderUsername,
+            body,
+        });
+
+        if (!result.ok) return res.status(400).json({ error: result.error });
+        res.json({ ok: true, id: result.id });
+    } catch (err) {
+        console.error('peer message error:', err);
         res.status(500).json({ error: 'Internal error' });
     }
 });

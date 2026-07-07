@@ -1,11 +1,15 @@
 const express = require('express');
 const db = require('../db');
+const path = require('path');
+const fs = require('fs');
 const router = express.Router();
 const sanitizeHtml = require('sanitize-html');
 const { canAccessAuthorDrafts } = require('../lib/access_control');
 const { fetchRemoteBook } = require('../lib/peer_client');
 const { getPublicBaseUrl } = require('../lib/instance');
 const { isAdmin } = require('../lib/roles');
+const { UPLOADS_DIR } = require('../config/paths');
+const { getTipLinks } = require('../lib/tip_links');
 
 function draftAccessDenied(req, res) {
     if (req.accepts('html')) {
@@ -108,6 +112,20 @@ router.get('/remote/:relId/:bookId/epub', async (req, res) => {
     }
 });
 
+/* GET Local book EPUB stream (gated; replaces public /uploads) */
+router.get('/:id/epub', (req, res) => {
+    const book = db.prepare('SELECT * FROM books WHERE id = ?').get(req.params.id);
+    if (!book) return res.status(404).send('Book not found');
+    if (!assertDraftAccess(req, res, book)) return;
+
+    const abs = path.join(UPLOADS_DIR, book.filepath);
+    if (!fs.existsSync(abs)) return res.status(404).send('EPUB file missing');
+
+    res.setHeader('Content-Type', 'application/epub+zip');
+    res.setHeader('Content-Disposition', `inline; filename="${path.basename(book.filepath)}"`);
+    fs.createReadStream(abs).pipe(res);
+});
+
 /* GET Reader Interface (Public Access Allowed) */
 router.get('/:id', (req, res) => {
     const book = db.prepare('SELECT * FROM books WHERE id = ?').get(req.params.id);
@@ -129,6 +147,8 @@ router.get('/:id', (req, res) => {
 
     res.render('reader/view', {
         book: book,
+        epubSource: `/read/${book.id}/epub`,
+        tipLinks: getTipLinks(book),
         comments: comments,
         currentUser: req.user || null,
         isPublic: isPublic,

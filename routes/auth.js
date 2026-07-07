@@ -7,6 +7,13 @@ const { verifyCsrf } = require('../middleware/security');
 
 const router = express.Router();
 
+function safeReturnTo(raw) {
+    if (typeof raw !== 'string' || !raw.startsWith('/') || raw.startsWith('//')) {
+        return '/archive';
+    }
+    return raw;
+}
+
 // --- Passport Configuration ---
 passport.use(new LocalStrategy(function verify(username, password, cb) {
   try {
@@ -47,31 +54,64 @@ router.post('/logout', verifyCsrf, (req, res, next) => {
   });
 });
 
+router.get('/terms', (req, res) => {
+  res.render('auth/terms', {
+    returnTo: safeReturnTo(req.query.returnTo || '/auth/register'),
+    error: null,
+  });
+});
+
+router.post('/terms', verifyCsrf, (req, res) => {
+  if (!req.body.agree) {
+    return res.render('auth/terms', {
+      returnTo: safeReturnTo(req.body.returnTo || '/auth/register'),
+      error: 'You must accept the terms to continue.',
+    });
+  }
+
+  const returnTo = safeReturnTo(req.body.returnTo || '/auth/register');
+
+  if (req.isAuthenticated()) {
+    db.prepare('UPDATE users SET terms_accepted_at = CURRENT_TIMESTAMP WHERE id = ?').run(req.user.id);
+    return res.redirect(returnTo);
+  }
+
+  req.session.termsAcceptedAt = Date.now();
+  res.redirect(returnTo);
+});
+
 router.get('/register', (req, res) => {
+  if (!req.session.termsAcceptedAt) {
+    return res.redirect('/auth/terms?returnTo=/auth/register');
+  }
   res.render('auth/register');
 });
 
-// UPDATED REGISTER LOGIC
 router.post('/register', verifyCsrf, (req, res) => {
+    if (!req.session.termsAcceptedAt) {
+        return res.redirect('/auth/terms?returnTo=/auth/register');
+    }
+
     const { username, password, token } = req.body;
     
     try {
-        // 1. Check Token
         const tokenRow = db.prepare('SELECT * FROM invite_tokens WHERE token = ? AND used = 0').get(token);
         
         if (!tokenRow) {
              return res.render('auth/register', { error: "Invalid or expired invitation token." });
         }
 
-        // 2. Create User
         const salt = bcrypt.genSaltSync(10);
         const hash = bcrypt.hashSync(password, salt);
         
-        const insert = db.prepare('INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)');
+        const insert = db.prepare(`
+            INSERT INTO users (username, password_hash, role, terms_accepted_at)
+            VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+        `);
         insert.run(username, hash, 'member');
 
-        // 3. Burn the Token (One-time use)
         db.prepare('UPDATE invite_tokens SET used = 1 WHERE token = ?').run(token);
+        delete req.session.termsAcceptedAt;
 
         res.redirect('/auth/login');
     } catch (err) {

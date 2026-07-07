@@ -7,13 +7,14 @@ const path = require('path');
 const paths = require('./config/paths');
 const { ensureCsrfToken, createRateLimiter } = require('./middleware/security');
 const { isAdmin } = require('./lib/roles');
+const { requireTermsAccepted } = require('./middleware/require_terms');
+const { countUnread } = require('./lib/messages');
 const app = express();
 
 app.set('view engine', 'ejs');
 app.use(express.static('public'));
 
-// Serve persistent user content from the central data directory.
-app.use('/uploads', express.static(paths.UPLOADS_DIR));
+// Book EPUBs are served via authenticated /read/:id/epub (not public static).
 app.use('/covers', express.static(paths.COVERS_DIR));
 app.use('/profiles', express.static(paths.PROFILES_DIR));
 
@@ -33,6 +34,7 @@ app.use(session({
 }));
 
 app.use(passport.authenticate('session'));
+app.use(requireTermsAccepted);
 
 // --- 4. Global Variables ---
 // Makes 'user' available to all HTML templates (for the Navbar)
@@ -41,6 +43,9 @@ app.use((req, res, next) => {
     res.locals.isAdmin = req.user ? isAdmin(req.user) : false;
     res.locals.page = req.path.split('/')[1] || 'welcome';
     res.locals.path = req.path;
+    res.locals.unreadMessageCount = req.user
+        ? countUnread(req.user.id, isAdmin(req.user))
+        : 0;
     next();
 });
 

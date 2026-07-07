@@ -1,0 +1,65 @@
+<%- include('../partials/header') %>
+
+<div style="margin-bottom: 1.5rem;">
+    <a href="/collaborators/inbox?tab=messages" class="secondary">← Back to Inbox</a>
+</div>
+
+<% if (error) { %><p style="color: #f88;"><%= error %></p><% } %>
+<% if (message) { %><p style="color: #8f8;"><%= message %></p><% } %>
+
+<hgroup>
+    <h1>
+        <% if (kind === 'peer' && peerRel) { %>
+            <%= peerRel.remote_username %> @ <%= peerRel.peer_origin %>
+        <% } else if (other) { %>
+            <%= other.display_name || other.username %>
+        <% } %>
+    </h1>
+    <h2>Plain-text messages</h2>
+</hgroup>
+
+<section style="max-width: 720px; margin-bottom: 2rem;">
+    <% if (!thread.length) { %>
+        <p style="color:#888;">No messages in this thread yet.</p>
+    <% } else { %>
+        <div style="display: grid; gap: 0.75rem;">
+            <% thread.forEach(function(msg) { %>
+                <% const isMine = kind === 'instance'
+                    ? msg.sender_id === user.id
+                    : msg.direction === 'out'; %>
+                <article style="padding: 0.75rem 1rem; border: 1px solid var(--pico-muted-border-color); border-radius: 8px; background: <%= isMine ? '#1a1f1a' : '#151515' %>;">
+                    <small style="color: #888;">
+                        <% if (kind === 'instance') { %>
+                            <%= msg.sender_username %>
+                        <% } else { %>
+                            <%= isMine ? 'You' : peerRel.remote_username %>
+                        <% } %>
+                        · <%= new Date(msg.created_at).toLocaleString() %>
+                    </small>
+                    <p style="margin: 0.35rem 0 0; white-space: pre-wrap;"><%= msg.body %></p>
+                </article>
+            <% }); %>
+        </div>
+    <% } %>
+</section>
+
+<section style="max-width: 720px;">
+    <h3>Reply</h3>
+    <form action="/collaborators/messages/send" method="post">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <% if (kind === 'peer' && peerRel) { %>
+            <input type="hidden" name="target_kind" value="peer">
+            <input type="hidden" name="peer_rel_id" value="<%= peerRel.id %>">
+            <input type="hidden" name="returnTo" value="/collaborators/messages/peer/<%= peerRel.id %>">
+        <% } else if (other) { %>
+            <input type="hidden" name="target_kind" value="user">
+            <input type="hidden" name="recipient_id" value="<%= other.id %>">
+            <input type="hidden" name="returnTo" value="/collaborators/messages/<%= other.id %>">
+        <% } %>
+        <label for="body">Message</label>
+        <textarea id="body" name="body" rows="4" maxlength="2000" required></textarea>
+        <button type="submit" class="contrast">Send</button>
+    </form>
+</section>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,11 @@
+<% if (typeof tipLinks !== 'undefined' && tipLinks && tipLinks.hasAny) { %>
+    <% if (typeof tipLinksCompact === 'undefined' || !tipLinksCompact) { %>
+        <span style="font-size: 0.7rem; color: #666; margin-right: 0.15rem;">Support</span>
+    <% } %>
+    <% if (tipLinks.paypal) { %>
+        <a href="<%= tipLinks.paypal %>" target="_blank" rel="noopener" class="outline secondary" style="padding: 2px 8px; font-size: 0.75rem;">PayPal</a>
+    <% } %>
+    <% if (tipLinks.venmo) { %>
+        <a href="<%= tipLinks.venmo %>" target="_blank" rel="noopener" class="outline secondary" style="padding: 2px 8px; font-size: 0.75rem;">Venmo</a>
+    <% } %>
+<% } %>

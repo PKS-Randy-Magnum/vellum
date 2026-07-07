@@ -10,6 +10,7 @@ const {
     validateWorkType,
     validateBookCollectionAssignment
 } = require('../lib/collection_validation');
+const { normalizeOptionalUrl } = require('../lib/urls');
 
 const router = express.Router();
 
@@ -133,7 +134,12 @@ router.get('/', ensureAuthenticated, (req, res) => {
   const allowed = ['all', 'novel', 'short_story', 'in_collection', 'standalone'];
   const activeFilter = allowed.includes(filter) ? filter : 'all';
   const books = buildDashboardQuery(activeFilter, req.user.id);
-  res.render('author/dashboard', { books, user: req.user, filter: activeFilter });
+  res.render('author/dashboard', {
+    books,
+    user: req.user,
+    filter: activeFilter,
+    recompiled: req.query.recompiled === '1',
+  });
 });
 
 // 2. Upload Page
@@ -170,6 +176,7 @@ router.post(
       const workType = parseWorkType(req.body);
       const bookFile  = req.files['bookfile'][0];
       const coverFile = req.files['coverfile'] ? req.files['coverfile'][0] : null;
+      const coverFilename = coverFile ? coverFile.filename : null;
       const ext       = path.extname(bookFile.originalname).toLowerCase();
 
       let contentMd = null;
@@ -183,15 +190,17 @@ router.post(
         sourceType = 'docx';
 
         const baseName = `book-${Date.now()}`;
-        finalEpubFilename = await markdownToEpub(contentMd, baseName);
+        const coverAbs = coverFilename ? path.join(COVERS_DIR, coverFilename) : null;
+        finalEpubFilename = await markdownToEpub(contentMd, baseName, {
+          title: req.body.title,
+          coverPath: coverAbs
+        });
 
         try { fs.unlinkSync(absInput); } catch (e) {}
       } else {
         sourceType = 'epub';
         finalEpubFilename = bookFile.filename;
       }
-
-      const coverFilename = coverFile ? coverFile.filename : null;
 
       const stmt = db.prepare(`
         INSERT INTO books (
@@ -308,9 +317,18 @@ router.post('/edit/:id', ensureAuthenticated, upload.single('coverfile'), verify
     }
 
     db.prepare(`
-      UPDATE books SET title = ?, description = ?, cover_path = ?, work_type = ?
+      UPDATE books SET title = ?, description = ?, cover_path = ?, work_type = ?,
+        tip_paypal_url = ?, tip_venmo_url = ?
       WHERE id = ?
-    `).run(req.body.title, req.body.description || '', newCoverPath, workType, book.id);
+    `).run(
+      req.body.title,
+      req.body.description || '',
+      newCoverPath,
+      workType,
+      normalizeOptionalUrl(req.body.tip_paypal_url),
+      normalizeOptionalUrl(req.body.tip_venmo_url),
+      book.id
+    );
 
     applyCollectionFields(book.id, req.user.id, req.body);
 
@@ -354,7 +372,13 @@ router.post('/recompile/:id', ensureAuthenticated, verifyCsrf, async (req, res) 
     }
 
     const baseName = `book-${book.id}-${Date.now()}`;
-    const newEpub = await markdownToEpub(book.content_md, baseName);
+    const coverAbs = book.cover_path && fs.existsSync(path.join(COVERS_DIR, book.cover_path))
+      ? path.join(COVERS_DIR, book.cover_path)
+      : null;
+    const newEpub = await markdownToEpub(book.content_md, baseName, {
+      title: book.title,
+      coverPath: coverAbs
+    });
     const oldFilepath = book.filepath;
 
     db.prepare(`
@@ -367,7 +391,7 @@ router.post('/recompile/:id', ensureAuthenticated, verifyCsrf, async (req, res) 
       try { fs.unlinkSync(path.join(UPLOADS_DIR, oldFilepath)); } catch (e) {}
     }
 
-    res.redirect('/author');
+    res.redirect('/author?recompiled=1');
   } catch (err) {
     console.error(err);
     res.redirect('/author');

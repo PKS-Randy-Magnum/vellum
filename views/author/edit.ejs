@@ -59,6 +59,16 @@
             <label for="position_in_collection" id="position-label">Position in collection</label>
             <input type="number" id="position_in_collection" name="position_in_collection" min="1" value="<%= book.position_in_collection || '' %>" style="width: 6rem;">
 
+            <hr>
+            <h3 style="font-size: 1rem; margin-bottom: 0.5rem;">Tip links (published books only)</h3>
+            <p style="font-size: 0.85rem; color: #888; margin-top: 0;">Shown publicly on the reader and your profile when this book is published.</p>
+
+            <label for="tip_paypal_url">PayPal URL (optional)</label>
+            <input type="url" id="tip_paypal_url" name="tip_paypal_url" value="<%= book.tip_paypal_url || '' %>" placeholder="https://paypal.me/you">
+
+            <label for="tip_venmo_url">Venmo URL (optional)</label>
+            <input type="url" id="tip_venmo_url" name="tip_venmo_url" value="<%= book.tip_venmo_url || '' %>" placeholder="https://venmo.com/you">
+
             <div class="grid">
                 <button type="submit" class="contrast">Save Changes</button>
                 <a href="/author" role="button" class="secondary outline">Cancel</a>

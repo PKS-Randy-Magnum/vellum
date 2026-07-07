@@ -100,6 +100,20 @@ You cannot delete yourself or other admins.
 - **Admin reset:** Members → **Reset password** generates a one-time temporary password to share with the member.
 - No email-based forgot-password flow yet.
 
+## Terms
+
+New users must accept **Terms & Conditions** at `/auth/terms` before registering. Existing users are prompted once on next login if they have not accepted yet.
+
+## Tip links
+
+On **Edit book**, authors can add optional PayPal and Venmo URLs. They appear on **published** works only — in the public reader, on your profile book cards, and on collection pages. Voluntary tips only; no paywall inside Vellum.
+
+## Messaging
+
+- **Inbox** → **Messages**: any instance member can send plain-text messages to any other member.
+- **Peer admins** can message linked peer admins on other instances (cross-server).
+- Unread count shows on the Inbox nav link.
+
 ## Credit
 
 Vellum is open source (AGPL-3.0). If you use or deploy it, please credit [PKS-Randy-Magnum](https://github.com/PKS-Randy-Magnum) and link to [the repository](https://github.com/PKS-Randy-Magnum/vellum).

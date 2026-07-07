@@ -10,7 +10,7 @@
         
         <p><strong>3. Political Neutrality:</strong> No political propaganda is permitted.</p>
         
-        <p><strong>4. Free Access Policy:</strong> No requiring payment to access the published contents of Vellum. This platform is FOSS-minded; you cannot monetize access within this ecosystem.</p>
+        <p><strong>4. Free Access Policy:</strong> No paywall for works accessible to registered users on this instance or via an approved peer relationship. Voluntary external tip links (e.g. PayPal, Venmo) are allowed; requiring payment to access content within Vellum is not.</p>
         
         <p><strong>5. Governance:</strong> All rule interpretation is left up to the owner/creator of Vellum.</p>
         
@@ -21,6 +21,10 @@
 
     <form action="/auth/terms" method="post">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="returnTo" value="<%= typeof returnTo !== 'undefined' ? returnTo : '/auth/register' %>">
+        <% if (typeof error !== 'undefined' && error) { %>
+            <p style="color: #f88;"><%= error %></p>
+        <% } %>
         <label>
             <input type="checkbox" name="agree" required>
             I have read and agree to the Terms & Conditions above. I am 18 years of age or older.

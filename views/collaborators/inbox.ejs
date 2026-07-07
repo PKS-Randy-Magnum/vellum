@@ -3,7 +3,7 @@
 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
     <hgroup style="margin-bottom: 0;">
         <h1>Inbox</h1>
-        <h2>Cross-instance peer requests</h2>
+        <h2>Messages and peer requests</h2>
     </hgroup>
     <a href="/author" role="button" class="secondary outline">← Dashboard</a>
 </div>
@@ -11,12 +11,114 @@
 <% if (message) { %><p style="color: #8f8;"><%= message %></p><% } %>
 <% if (error) { %><p style="color: #f88;"><%= error %></p><% } %>
 
+<nav style="display: flex; gap: 0.75rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--pico-muted-border-color); padding-bottom: 0.75rem;">
+    <a href="/collaborators/inbox?tab=messages" class="<%= tab === 'messages' ? 'contrast' : 'secondary' %>" style="text-decoration: none;">Messages</a>
+    <% if (isAdmin) { %>
+    <a href="/collaborators/inbox?tab=peers" class="<%= tab === 'peers' ? 'contrast' : 'secondary' %>" style="text-decoration: none;">Peer requests</a>
+    <% } %>
+</nav>
+
+<% if (tab === 'messages') { %>
+<section style="margin-bottom: 2.5rem;">
+    <h3>New message</h3>
+    <form action="/collaborators/messages/send" method="post" style="max-width: 640px;">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="returnTo" value="/collaborators/inbox?tab=messages">
+
+        <label for="target_kind">To</label>
+        <select id="target_kind" name="target_kind" required>
+            <option value="user">Instance member</option>
+            <% if (isAdmin) { %><option value="peer">Peer admin</option><% } %>
+        </select>
+
+        <label for="recipient_id" id="recipient-user-label">Member</label>
+        <select id="recipient_id" name="recipient_id">
+            <% instanceUsers.forEach(function(u) { %>
+                <option value="<%= u.id %>"><%= u.display_name || u.username %> (@<%= u.username %>)</option>
+            <% }); %>
+        </select>
+
+        <% if (isAdmin) { %>
+        <label for="peer_rel_id" id="peer-rel-label" style="display: none;">Peer admin</label>
+        <select id="peer_rel_id" name="peer_rel_id" style="display: none;">
+            <% peerTargets.forEach(function(rel) { %>
+                <option value="<%= rel.id %>"><%= rel.remote_username %> @ <%= rel.peer_origin %></option>
+            <% }); %>
+        </select>
+        <% } %>
+
+        <label for="body">Message</label>
+        <textarea id="body" name="body" rows="4" maxlength="2000" required placeholder="Plain text only"></textarea>
+
+        <button type="submit" class="contrast">Send</button>
+    </form>
+</section>
+
+<section>
+    <h3>Conversations</h3>
+    <% if (!conversations.length) { %>
+        <p>No messages yet.</p>
+    <% } else { %>
+        <figure>
+            <table role="grid">
+                <thead>
+                    <tr>
+                        <th>With</th>
+                        <th>Preview</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% conversations.forEach(function(conv) { %>
+                        <tr>
+                            <td>
+                                <%= conv.label %>
+                                <br><small style="color:#888;"><%= conv.sublabel %></small>
+                                <% if (conv.unread > 0) { %>
+                                    <span style="background:#4a4; color:#111; font-size:0.7rem; padding:1px 6px; border-radius:999px; margin-left:4px;"><%= conv.unread %> new</span>
+                                <% } %>
+                            </td>
+                            <td style="color:#aaa; font-size:0.9rem;"><%= conv.lastPreview %></td>
+                            <td><a href="<%= conv.href %>" role="button" class="outline contrast" style="padding:2px 8px;font-size:0.8rem;">Open</a></td>
+                        </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </figure>
+    <% } %>
+</section>
+
+<script>
+(function() {
+    const kind = document.getElementById('target_kind');
+    const userLabel = document.getElementById('recipient-user-label');
+    const userSelect = document.getElementById('recipient_id');
+    const peerLabel = document.getElementById('peer-rel-label');
+    const peerSelect = document.getElementById('peer_rel_id');
+    if (!kind || !userSelect) return;
+
+    function sync() {
+        const isPeer = kind.value === 'peer';
+        userLabel.style.display = isPeer ? 'none' : '';
+        userSelect.style.display = isPeer ? 'none' : '';
+        if (peerLabel && peerSelect) {
+            peerLabel.style.display = isPeer ? '' : 'none';
+            peerSelect.style.display = isPeer ? '' : 'none';
+            peerSelect.required = isPeer;
+        }
+        userSelect.required = !isPeer;
+    }
+    kind.addEventListener('change', sync);
+    sync();
+})();
+</script>
+
+<% } else if (isAdmin) { %>
+
 <p style="color: #aaa; font-size: 0.9rem; margin-bottom: 2rem;">
-    All logged-in members on this instance can read each other's unpublished work via the
-    <a href="/archive">Member Archive</a> — no requests needed.
+    Approve or reject cross-instance peer requests from other Vellum admins.
 </p>
 
-<% if (isAdmin) { %>
 <section>
     <h3>Pending peer requests</h3>
     <% if (!peerIncoming.length) { %>
@@ -55,11 +157,9 @@
         </figure>
     <% } %>
 </section>
+
 <% } else { %>
-    <p style="color: #888;">
-        Cross-instance peers are managed by your instance admin. To peer with other admins,
-        host your own Vellum instance.
-    </p>
+    <p style="color: #888;">Peer requests are managed by your instance admin.</p>
 <% } %>
 
 <%- include('../partials/footer') %>

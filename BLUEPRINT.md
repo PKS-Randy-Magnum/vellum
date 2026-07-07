@@ -41,11 +41,11 @@ In `/opt/vellum/app.js`:
 
 - `app.use(express.static('public'))` serves `/opt/vellum/public/**`.
 - Static mappings (defaults shown):
-  - `/uploads` → `/var/lib/vellum/uploads`
+  - `/read/:id/epub` → gated EPUB stream (drafts require login; published allows anonymous)
   - `/covers` → `/var/lib/vellum/covers`
   - `/profiles` → `/var/lib/vellum/profiles`
 
-These mappings are important: the reader loads EPUBs as `ePub("/uploads/<filepath>")` and covers/avatars are served from `/covers` and `/profiles`.
+Book EPUBs are **not** served from public `/uploads`; the in-browser reader loads `/read/:id/epub`.
 
 ## Entry points (code map)
 
@@ -277,7 +277,8 @@ flowchart TD
 ✅ Fixed: the live DB includes `posts.updated_at` and post editing updates it successfully.
 
 5) **Planned-but-unwired templates (intentional for this deployment)**
-- `views/auth/invite.ejs` and `views/auth/terms.ejs` are not wired to `/auth/invite` or `/auth/terms` **by intent** for a single-operator instance; routes can be added later if onboarding requirements change.
+- [`/auth/terms`](/opt/vellum/routes/auth.js) gates registration and prompts existing users once if `terms_accepted_at` is unset.
+- `views/auth/invite.ejs` is not wired to `/auth/invite` **by intent**; registration uses `/auth/register` with invite token directly.
 
 ## Instance roles and access (shipped)
 
@@ -364,6 +365,7 @@ flowchart LR
 Sketch only—exact columns decided at implementation time:
 
 - **`peer_relationships`**: cross-instance admin peer queue and secrets.
+- **`instance_messages`**, **`peer_messages`**, **`peer_messages_sent`**: plain-text messaging (members on-instance; peer admins cross-instance).
 - **Secrets:** Never store remote passwords; store **relationship tokens** or **signing keys** hashed like passwords.
 
 ### Where to implement (when coding)
@@ -393,7 +395,7 @@ Sketch only—exact columns decided at implementation time:
 2. **Backups:** Daily WAL-safe backups run via `vellum-backup.timer`. Snapshots live under `$VELLUM_DATA_DIR/backups/`.
 3. **Invites:** Use [`scripts/generate_token.js`](/opt/vellum/scripts/generate_token.js) for tester accounts; confirm invite-only registration works end-to-end.
 4. **Smoke pass (routes):** Public library `GET /`, member archive `GET /archive` (logged in), auth login/register/logout, author dashboard + upload + publish + reader `GET /read/:id`, blog `GET /u/:username/blog` and post page, `GET /settings` update.
-5. **Optional before external beta:** Wire `GET`/`POST` [`/auth/terms`](/opt/vellum/views/auth/terms.ejs) and [`/auth/invite`](/opt/vellum/views/auth/invite.ejs) if you need policy/invite UX (templates exist; confirm routes in [`routes/auth.js`](/opt/vellum/routes/auth.js) when implementing).
+5. **Smoke pass (routes):** Public library `GET /`, member archive `GET /archive` (logged in), auth login/register/logout, terms `GET /auth/terms`, author dashboard + upload + publish + reader `GET /read/:id` and `GET /read/:id/epub`, blog, `GET /settings` update, inbox messages.
 
 ### After same-instance beta is stable
 

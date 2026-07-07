@@ -37,8 +37,18 @@
                         <% if (book.description && book.description.trim()) { %>
                             <p style="margin: 0.35rem 0 0; color: #bbb; font-size: 0.9rem;"><%= book.description %></p>
                         <% } %>
-                        <p style="margin-top: 0.5rem;">
+                        <p style="margin-top: 0.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
                             <a href="/read/<%= book.id %>?mode=public" role="button" class="outline contrast" style="padding: 0.2rem 0.6rem; font-size: 0.85rem;">Read</a>
+                            <% if (book.tip_paypal_url || book.tip_venmo_url) { %>
+                            <%- include('../partials/tip_links', {
+                              tipLinks: {
+                                hasAny: true,
+                                paypal: book.tip_paypal_url || null,
+                                venmo: book.tip_venmo_url || null
+                              },
+                              tipLinksCompact: true
+                            }) %>
+                            <% } %>
                         </p>
                     </div>
                 </div>
