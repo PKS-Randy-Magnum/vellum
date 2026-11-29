@@ -77,6 +77,128 @@
   <% } %>
 </section>
 
+<link rel="stylesheet" href="/css/projects.css">
+
+<section style="margin-bottom: 2.5rem;">
+  <hgroup>
+    <h2>Projects</h2>
+    <h3 style="color: #777; font-size: 1rem;"><%= projects.length %> project<%= projects.length !== 1 ? 's' : '' %></h3>
+  </hgroup>
+
+  <% if (projects.length === 0) { %>
+    <p>No projects yet.</p>
+  <% } else { %>
+    <div class="project-grid">
+      <% projects.forEach(function(project) { %>
+        <article class="project-card">
+          <h3>
+            <a href="/u/<%= author.username %>/projects/<%= project.slug %>"><%= project.title %></a>
+          </h3>
+          <% if (project.tags && project.tags.length) { %>
+            <div class="project-tags">
+              <% project.tags.forEach(function(tag) { %>
+                <span class="project-tag"><%= tag %></span>
+              <% }); %>
+            </div>
+          <% } %>
+          <p class="project-summary"><%= project.summary || '' %></p>
+          <div class="project-links">
+            <a href="/u/<%= author.username %>/projects/<%= project.slug %>" role="button" class="outline contrast">Details</a>
+            <% if (project.repo_url) { %>
+              <a href="<%= project.repo_url %>" target="_blank" rel="noopener" class="secondary outline">Repo</a>
+            <% } %>
+            <% if (project.demo_url) { %>
+              <a href="<%= project.demo_url %>" target="_blank" rel="noopener" class="secondary outline">Demo</a>
+            <% } %>
+          </div>
+        </article>
+      <% }); %>
+    </div>
+  <% } %>
+</section>
+
+<section style="margin-bottom: 2rem;">
+  <hgroup>
+    <h2>Published posts</h2>
+    <h3 style="color: #777; font-size: 1rem;"><%= posts.length %> post<%= posts.length !== 1 ? 's' : '' %></h3>
+  </hgroup>
+
+  <% if (posts.length === 0) { %>
+    <p>No posts yet.</p>
+  <% } else { %>
+    <div style="display: grid; gap: 0.75rem; max-width: 820px;">
+      <% posts.forEach(function(post) { %>
+        <article style="padding: 1rem; border: 1px solid var(--pico-muted-border-color); border-radius: 10px;">
+          <h3 style="margin-bottom: 0.25rem;">
+            <a href="/u/<%= author.username %>/blog/<%= post.slug %>"><%= post.title %></a>
+          </h3>
+          <small style="color: #777;"><%= new Date(post.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) %></small>
+        </article>
+      <% }); %>
+    </div>
+  <% } %>
+
+  <div style="margin-top: 1rem;">
+    <a href="/u/<%= author.username %>/blog" class="secondary">View all posts →</a>
+  </div>
+</section>
+
+<% if (essays && essays.length > 0) { %>
+<section style="margin-bottom: 2.5rem;">
+  <hgroup>
+    <h2>Essays</h2>
+    <h3 style="color: #777; font-size: 1rem;"><%= essays.length %> essay<%= essays.length !== 1 ? 's' : '' %></h3>
+  </hgroup>
+  <div class="grid">
+    <% essays.forEach(function(book) { %>
+      <article class="book-card" style="display: flex; flex-direction: column; height: 100%;">
+        <% if (book.cover_path) { %>
+        <div style="height: 250px; overflow: hidden; background: #111; display: flex; align-items: center; justify-content: center; margin-bottom: 1rem;">
+            <img src="/covers/<%= book.cover_path %>" alt="" style="height: 100%; width: auto; max-width: 100%; object-fit: contain;">
+        </div>
+        <% } else { %>
+        <div class="essay-page-frame" style="margin-bottom: 1rem;">
+            <iframe
+              sandbox
+              loading="lazy"
+              scrolling="no"
+              title="First page of <%= book.title %>"
+              src="/read/<%= book.id %>/preview"
+            ></iframe>
+        </div>
+        <% } %>
+        <header style="margin-bottom: 0.5rem;">
+          <strong>
+            <a href="/read/<%= book.id %><%= book.published ? '?mode=public' : '' %>" style="text-decoration: none; color: var(--pico-h1-color);"><%= book.title %></a>
+          </strong>
+          <% if (!book.published) { %>
+            <br><small style="color:#888;">Draft</small>
+          <% } %>
+        </header>
+        <div style="flex-grow: 1; font-size: 0.9rem; color: #bbb; margin-bottom: 1rem;">
+          <%= book.description || 'No description provided.' %>
+        </div>
+        <footer style="margin-top: auto;">
+          <a href="/read/<%= book.id %><%= book.published ? '?mode=public' : '' %>" role="button" class="contrast outline" style="width: 100%;">Read</a>
+          <% if (book.published === 1 && (book.tip_paypal_url || book.tip_venmo_url)) { %>
+          <div style="display: flex; gap: 0.35rem; flex-wrap: wrap; margin-top: 0.5rem; justify-content: center;">
+            <%- include('partials/tip_links', {
+              tipLinks: {
+                hasAny: true,
+                paypal: book.tip_paypal_url || null,
+                venmo: book.tip_venmo_url || null
+              },
+              tipLinksCompact: true
+            }) %>
+          </div>
+          <% } %>
+        </footer>
+      </article>
+    <% }); %>
+  </div>
+</section>
+<% } %>
+
 <section style="margin-bottom: 2.5rem;">
   <hgroup>
     <h2>Published books</h2>
@@ -168,32 +290,6 @@
   <% } %>
 </section>
 
-<section style="margin-bottom: 2rem;">
-  <hgroup>
-    <h2>Published posts</h2>
-    <h3 style="color: #777; font-size: 1rem;"><%= posts.length %> post<%= posts.length !== 1 ? 's' : '' %></h3>
-  </hgroup>
-
-  <% if (posts.length === 0) { %>
-    <p>No posts yet.</p>
-  <% } else { %>
-    <div style="display: grid; gap: 0.75rem; max-width: 820px;">
-      <% posts.forEach(function(post) { %>
-        <article style="padding: 1rem; border: 1px solid var(--pico-muted-border-color); border-radius: 10px;">
-          <h3 style="margin-bottom: 0.25rem;">
-            <a href="/u/<%= author.username %>/blog/<%= post.slug %>"><%= post.title %></a>
-          </h3>
-          <small style="color: #777;"><%= new Date(post.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) %></small>
-        </article>
-      <% }); %>
-    </div>
-  <% } %>
-
-  <div style="margin-top: 1rem;">
-    <a href="/u/<%= author.username %>/blog" class="secondary">View all posts →</a>
-  </div>
-</section>
-
 <% if (author.resume_path) { %>
 <section class="profile-resume" style="margin-bottom: 2.5rem;">
   <hgroup>
@@ -209,46 +305,6 @@
   </p>
 </section>
 <% } %>
-
-<link rel="stylesheet" href="/css/projects.css">
-
-<section style="margin-bottom: 2.5rem;">
-  <hgroup>
-    <h2>Projects</h2>
-    <h3 style="color: #777; font-size: 1rem;"><%= projects.length %> project<%= projects.length !== 1 ? 's' : '' %></h3>
-  </hgroup>
-
-  <% if (projects.length === 0) { %>
-    <p>No projects yet.</p>
-  <% } else { %>
-    <div class="project-grid">
-      <% projects.forEach(function(project) { %>
-        <article class="project-card">
-          <h3>
-            <a href="/u/<%= author.username %>/projects/<%= project.slug %>"><%= project.title %></a>
-          </h3>
-          <% if (project.tags && project.tags.length) { %>
-            <div class="project-tags">
-              <% project.tags.forEach(function(tag) { %>
-                <span class="project-tag"><%= tag %></span>
-              <% }); %>
-            </div>
-          <% } %>
-          <p class="project-summary"><%= project.summary || '' %></p>
-          <div class="project-links">
-            <a href="/u/<%= author.username %>/projects/<%= project.slug %>" role="button" class="outline contrast">Details</a>
-            <% if (project.repo_url) { %>
-              <a href="<%= project.repo_url %>" target="_blank" rel="noopener" class="secondary outline">Repo</a>
-            <% } %>
-            <% if (project.demo_url) { %>
-              <a href="<%= project.demo_url %>" target="_blank" rel="noopener" class="secondary outline">Demo</a>
-            <% } %>
-          </div>
-        </article>
-      <% }); %>
-    </div>
-  <% } %>
-</section>
 
 <div style="margin-top: 2rem; display: flex; gap: 1rem; flex-wrap: wrap;">
   <a href="/" class="secondary">&larr; Welcome</a>

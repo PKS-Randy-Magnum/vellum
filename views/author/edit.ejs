@@ -23,6 +23,7 @@
             <select id="work_type" name="work_type" required>
                 <option value="novel" <%= (book.work_type || 'novel') === 'novel' ? 'selected' : '' %>>Novel</option>
                 <option value="short_story" <%= book.work_type === 'short_story' ? 'selected' : '' %>>Short story</option>
+                <option value="essay" <%= book.work_type === 'essay' ? 'selected' : '' %>>Essay</option>
             </select>
 
             <label for="description">Description (optional)</label>
@@ -45,6 +46,7 @@
 
             <hr>
 
+            <div id="collection-fields">
             <label for="collection_id">Collection (optional)</label>
             <select id="collection_id" name="collection_id">
                 <option value="">— Standalone —</option>
@@ -58,6 +60,7 @@
 
             <label for="position_in_collection" id="position-label">Position in collection</label>
             <input type="number" id="position_in_collection" name="position_in_collection" min="1" value="<%= book.position_in_collection || '' %>" style="width: 6rem;">
+            </div>
 
             <hr>
             <h3 style="font-size: 1rem; margin-bottom: 0.5rem;">Tip links (published books only)</h3>
@@ -73,6 +76,22 @@
                 <button type="submit" class="contrast">Save Changes</button>
                 <a href="/author" role="button" class="secondary outline">Cancel</a>
             </div>
+        </form>
+
+        <hr style="margin-top: 2rem;">
+        <h3 style="font-size: 1rem; margin-bottom: 0.5rem;">Replace book file</h3>
+        <p style="font-size: 0.85rem; color: #888; margin-top: 0;">
+            Upload a new DOCX or EPUB to update the manuscript in place. Keeps this book’s link, publish status, and comments.
+            Annotations may shift if chapter structure changes.
+        </p>
+        <form action="/author/replace-file/<%= book.id %>" method="post" enctype="multipart/form-data"
+              onsubmit="return confirm('Replace the current book file? Comments stay, but highlight positions may shift.');">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <label for="bookfile">
+                New book file (DOCX or EPUB)
+                <input type="file" id="bookfile" name="bookfile" accept=".epub,.docx" required>
+            </label>
+            <button type="submit" class="secondary">Replace File</button>
         </form>
     </div>
     <div></div>
@@ -90,6 +109,14 @@
     }
 
     function refreshCollectionOptions() {
+        const fields = document.getElementById('collection-fields');
+        const isEssay = workType.value === 'essay';
+        if (fields) fields.hidden = isEssay;
+        if (isEssay) {
+            collectionSelect.value = '';
+            togglePosition();
+            return;
+        }
         const kind = expectedKind();
         Array.from(collectionSelect.options).forEach(function(opt, i) {
             if (i === 0) return;

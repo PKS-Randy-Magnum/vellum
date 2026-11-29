@@ -77,18 +77,21 @@ router.get('/library', (req, res) => {
 
         const shelves = {};
 
-        books.forEach(book => {
-            if (!shelves[book.author_name]) {
-                shelves[book.author_name] = { books: [], posts: [] };
+        function shelfFor(name) {
+            if (!shelves[name]) {
+                shelves[name] = { essays: [], books: [], posts: [] };
             }
-            shelves[book.author_name].books.push(book);
+            return shelves[name];
+        }
+
+        books.forEach(book => {
+            const shelf = shelfFor(book.author_name);
+            if (book.work_type === 'essay') shelf.essays.push(book);
+            else shelf.books.push(book);
         });
 
         posts.forEach(post => {
-            if (!shelves[post.author_name]) {
-                shelves[post.author_name] = { books: [], posts: [] };
-            }
-            shelves[post.author_name].posts.push(post);
+            shelfFor(post.author_name).posts.push(post);
         });
 
         res.render('index', { shelves: shelves, title: 'Public Library' });
@@ -112,10 +115,13 @@ router.get('/authors', (req, res) => {
                 u.headline,
                 u.avatar_path,
                 COALESCE(b.published_books, 0) AS published_books,
+                COALESCE(b.published_essays, 0) AS published_essays,
                 COALESCE(p.published_posts, 0) AS published_posts
             FROM users u
             LEFT JOIN (
-                SELECT author_id, COUNT(*) AS published_books
+                SELECT author_id,
+                    SUM(CASE WHEN work_type = 'essay' THEN 1 ELSE 0 END) AS published_essays,
+                    SUM(CASE WHEN work_type IS NULL OR work_type != 'essay' THEN 1 ELSE 0 END) AS published_books
                 FROM books
                 WHERE published = 1
                 GROUP BY author_id
@@ -181,6 +187,7 @@ router.get('/u/:username', (req, res) => {
         res.render('author_public', {
             author: author,
             bookCollections: grouped.collections,
+            essays: grouped.essays,
             standaloneBooks: grouped.standaloneBooks,
             totalPublishedBooks: grouped.totalPublished,
             posts: posts,

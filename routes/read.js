@@ -10,6 +10,7 @@ const { getPublicBaseUrl } = require('../lib/instance');
 const { isAdmin } = require('../lib/roles');
 const { UPLOADS_DIR } = require('../config/paths');
 const { getTipLinks } = require('../lib/tip_links');
+const { buildPreviewHtml } = require('../lib/epub_first_page');
 
 function draftAccessDenied(req, res) {
     if (req.accepts('html')) {
@@ -125,6 +126,27 @@ router.get('/:id/epub', (req, res) => {
     res.setHeader('Accept-Ranges', 'bytes');
     res.setHeader('Content-Disposition', `inline; filename="${path.basename(book.filepath)}"`);
     fs.createReadStream(abs).pipe(res);
+});
+
+/* First content page of an EPUB, for essay covers that have no image. */
+router.get('/:id/preview', async (req, res) => {
+    const book = db.prepare('SELECT * FROM books WHERE id = ?').get(req.params.id);
+    if (!book) return res.status(404).send('Book not found');
+    if (!assertDraftAccess(req, res, book)) return;
+
+    const abs = path.join(UPLOADS_DIR, book.filepath);
+    if (!fs.existsSync(abs)) return res.status(404).send('EPUB file missing');
+
+    try {
+        const html = await buildPreviewHtml(abs);
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+        res.setHeader('Cache-Control', 'private, max-age=3600');
+        res.send(html);
+    } catch (err) {
+        console.error(err);
+        res.status(404).send('Preview unavailable');
+    }
 });
 
 /* GET Reader Interface (Public Access Allowed) */

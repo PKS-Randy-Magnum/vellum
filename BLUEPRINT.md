@@ -42,6 +42,7 @@ In `/opt/vellum/app.js`:
 - `app.use(express.static('public'))` serves `/opt/vellum/public/**`.
 - Static mappings (defaults shown):
   - `/read/:id/epub` → gated EPUB stream (drafts require login; published allows anonymous)
+  - `/read/:id/preview` → first content page of an EPUB, used as the essay card when `cover_path` is empty (same draft gate as the EPUB stream)
   - `/covers` → `/var/lib/vellum/covers`
   - `/profiles` → `/var/lib/vellum/profiles`
 
@@ -186,10 +187,10 @@ Treat these as the practical schema, since the app code queries them:
 - `books`
   - `id`, `author_id`, `title`, `description`, `filepath`, `cover_path`, `published`, `created_at`
   - DOCX pipeline fields: `content_md`, `source_type`, `last_compiled`
-  - Work grouping: `work_type` (`novel` | `short_story`), `collection_id`, `position_in_collection`
+  - Work grouping: `work_type` (`novel` | `short_story` | `essay`), `collection_id`, `position_in_collection`. Essays are standalone: they are not assigned to a series or anthology, and profile book counts exclude them.
 - `book_collections`
   - `id`, `author_id`, `title`, `slug`, `kind` (`series` | `anthology`), `description`, `cover_path`, `created_at`
-  - `UNIQUE(author_id, slug)` — series contain novels; anthologies contain short stories
+  - `UNIQUE(author_id, slug)` — series contain novels; anthologies contain short stories; essays are not collection members
 - `posts`
   - `id`, `author_id`, `title`, `slug`, `content_md`, `published`, `created_at`, `updated_at`
 - `comments`

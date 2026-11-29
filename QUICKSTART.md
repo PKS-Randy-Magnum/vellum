@@ -6,7 +6,7 @@ For developers and operators, see [README.md](./README.md) and [BLUEPRINT.md](./
 
 ## TL;DR
 
-Vellum is a self-hosted site for authors: public profiles, a blog, and books (EPUB/DOCX) with an in-browser reader.
+Vellum is a self-hosted site for authors: public profiles, a blog, and novels, short stories, and essays (EPUB/DOCX) with an in-browser reader.
 
 1. Get a Linux server (or VM) with Node.js and [Pandoc](https://pandoc.org/installing.html).
 2. Get the code — **pick one:**
@@ -113,6 +113,26 @@ You cannot delete yourself or other admins.
 ## Terms
 
 New users must accept **Terms & Conditions** at `/auth/terms` before registering. Existing users are prompted once on next login if they have not accepted yet.
+
+## Works, essays, and the author page
+
+**Upload New Work** accepts an EPUB or DOCX and a work type: novel, short story, or essay. Novels can join a series. Short stories can join an anthology. Essays stay standalone and never go into a collection.
+
+The author dashboard can filter by Essays. Drafts show there and, while you are logged in, on the public profile with a Draft label. Public visitors only see published work.
+
+A public profile lists sections in this order:
+
+1. Projects
+2. Published posts
+3. Essays (only if the author has at least one)
+4. Published books (collections, then standalone novels and short stories)
+5. Resume (only if a PDF is uploaded)
+
+The Public Library uses the same split: an Essays row, then Books. The author directory counts essays separately, and they are not included in the book total.
+
+**Covers.** Upload a cover image if you have one. An essay with no cover shows the first page of the EPUB instead, scaled down on the profile card and on the library shelf. That preview skips a nav, table of contents, or title page when the file has one. A cover image always wins over the first-page preview.
+
+**DOCX.** Word files are converted to EPUB. A leading title, byline, or Contents section is stripped so it is not repeated under Pandoc’s own table of contents. Recompile on the dashboard, or replace the file from Edit, runs that cleanup again. Replacing the file keeps the same work, publish state, and comments.
 
 ## Tip links
 

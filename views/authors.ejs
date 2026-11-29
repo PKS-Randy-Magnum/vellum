@@ -51,6 +51,7 @@
             <div style="margin-top: 0.35rem; color: #777;">
               <small>
                 <%= a.published_books %> book<%= a.published_books !== 1 ? 's' : '' %> •
+                <% if (a.published_essays > 0) { %><%= a.published_essays %> essay<%= a.published_essays !== 1 ? 's' : '' %> • <% } %>
                 <%= a.published_posts %> post<%= a.published_posts !== 1 ? 's' : '' %>
               </small>
             </div>

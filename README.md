@@ -36,9 +36,10 @@ Open `http://localhost:3000`. Full walkthrough: **[QUICKSTART.md](./QUICKSTART.m
 
 ## What it does
 
-- Public author profiles that read like a personal site/CV
+- Public author profiles that read like a personal site/CV. Sections run in this order: projects, posts, essays, books, then resume
 - Blog posts (Markdown stored, rendered safely)
-- EPUB/DOCX book publishing with an in-browser reader
+- EPUB/DOCX publishing for novels, short stories, and essays, with an in-browser reader
+- Essays stay out of series and anthologies. With no cover image, the card shows the first page of the work
 
 ## Non-goals
 

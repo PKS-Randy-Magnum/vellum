@@ -12,6 +12,32 @@ if (!fs.existsSync(MEDIA_DIR)) {
 }
 
 /**
+ * Remove Word-exported title/byline/quote preamble and a leading Contents/TOC
+ * section so Pandoc's --toc + cover are not duplicated in the EPUB spine.
+ * @param {string} markdown
+ * @returns {string}
+ */
+function stripDocxFrontMatter(markdown) {
+  if (!markdown || typeof markdown !== 'string') return markdown || '';
+
+  let md = markdown.replace(/^\uFEFF/, '');
+
+  // Remove any # Contents / TOC-Heading section (heading through next H1).
+  md = md.replace(/^#\s+Contents\b[^\n]*\n[\s\S]*?(?=^#\s+)/gim, '');
+
+  // Drop unheaded preamble before the first real H1 chapter heading.
+  const h1Match = md.match(/^#\s+/m);
+  if (h1Match && h1Match.index > 0) {
+    const firstH1Line = md.slice(h1Match.index).split('\n', 1)[0];
+    if (!/^#\s+Contents\b/i.test(firstH1Line)) {
+      md = md.slice(h1Match.index);
+    }
+  }
+
+  return md.replace(/^\s+/, '');
+}
+
+/**
  * Convert a DOCX file to Markdown and extract media.
  * @param {string} inputPath - Absolute path to uploaded .docx
  * @returns {Promise<{ markdown: string }>}
@@ -93,4 +119,5 @@ function markdownToEpub(markdown, outputBasename, options = {}) {
 module.exports = {
   docxToMarkdown,
   markdownToEpub,
+  stripDocxFrontMatter,
 };

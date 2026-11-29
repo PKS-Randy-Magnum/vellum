@@ -19,10 +19,43 @@
                 <h3 style="margin: 0; font-size: 1.5rem;">
                     <a href="/u/<%= author %>" style="text-decoration: none; color: var(--pico-primary);"><%= author %></a>
                 </h3>
-                <small style="color: #666;"><%= shelves[author].books.length %> works &bull; <a href="/u/<%= author %>/blog" style="color: #666;"><%= shelves[author].posts.length %> posts</a></small>
+                <small style="color: #666;"><%= shelves[author].books.length %> book<%= shelves[author].books.length !== 1 ? 's' : '' %><% if (shelves[author].essays.length) { %> &bull; <%= shelves[author].essays.length %> essay<%= shelves[author].essays.length !== 1 ? 's' : '' %><% } %> &bull; <a href="/u/<%= author %>/blog" style="color: #666;"><%= shelves[author].posts.length %> posts</a></small>
             </div>
 
+            <% if (shelves[author].essays.length > 0) { %>
+                <small style="color: #666;">Essays</small>
+                <div class="shelf-row" style="display: flex; gap: 1.5rem; overflow-x: auto; padding-bottom: 1rem; margin-bottom: 0.75rem;">
+                    <% shelves[author].essays.forEach(function(book) { %>
+                        <div class="book-card-mini" style="min-width: 160px; max-width: 160px;">
+                            <a href="/read/<%= book.id %>?mode=public" style="text-decoration: none; color: inherit;">
+                                <% if (book.cover_path) { %>
+                                <div style="height: 220px; background: #111; border: 1px solid #333; margin-bottom: 0.5rem; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 4px;">
+                                    <img src="/covers/<%= book.cover_path %>" alt="" style="height: 100%; width: 100%; object-fit: cover;">
+                                </div>
+                                <% } else { %>
+                                <div class="essay-page-frame mini" style="border: 1px solid #333; margin-bottom: 0.5rem; border-radius: 4px;">
+                                    <iframe
+                                      sandbox
+                                      loading="lazy"
+                                      scrolling="no"
+                                      title="First page of <%= book.title %>"
+                                      src="/read/<%= book.id %>/preview"
+                                    ></iframe>
+                                </div>
+                                <% } %>
+                                <div style="font-weight: bold; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                    <%= book.title %>
+                                </div>
+                            </a>
+                        </div>
+                    <% }); %>
+                </div>
+            <% } %>
+
             <% if (shelves[author].books.length > 0) { %>
+                <% if (shelves[author].essays.length > 0) { %>
+                    <small style="color: #666;">Books</small>
+                <% } %>
                 <div class="shelf-row" style="display: flex; gap: 1.5rem; overflow-x: auto; padding-bottom: 1rem;">
                     <% shelves[author].books.forEach(function(book) { %>
                         <div class="book-card-mini" style="min-width: 160px; max-width: 160px;">

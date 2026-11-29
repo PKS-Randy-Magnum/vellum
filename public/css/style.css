@@ -83,6 +83,36 @@
   padding-bottom: 0.25rem;
 }
 
+/* Essay cards without a cover image show the opening page, scaled down. */
+.essay-page-frame {
+  height: 250px;
+  overflow: hidden;
+  background: #1a1a1a;
+  position: relative;
+}
+
+.essay-page-frame iframe {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 560px;
+  height: 780px;
+  border: 0;
+  background: #1a1a1a;
+  transform: translateX(-50%) scale(0.45);
+  transform-origin: top center;
+  pointer-events: none;
+}
+
+.essay-page-frame.mini {
+  height: 220px;
+  width: 100%;
+}
+
+.essay-page-frame.mini iframe {
+  transform: translateX(-50%) scale(0.28);
+}
+
 /* --- Profile Avatars --- */
 .avatar-circle {
   width: 150px; 

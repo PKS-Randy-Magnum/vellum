@@ -3,8 +3,8 @@
 <article class="grid">
     <div>
         <hgroup>
-            <h1>Upload New Book</h1>
-            <h2>Add a work to your collection</h2>
+            <h1>Upload New Work</h1>
+            <h2>Add a novel, short story, or essay</h2>
         </hgroup>
 
         <% if (typeof error !== 'undefined' && error) { %>
@@ -16,19 +16,20 @@
         <form action="/author/upload" method="post" enctype="multipart/form-data" id="upload-form">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             
-            <label for="title">Book Title</label>
+            <label for="title">Title</label>
             <input type="text" id="title" name="title" placeholder="e.g. The Great Gatsby" required>
 
             <label for="work_type">Work Type</label>
             <select id="work_type" name="work_type" required>
                 <option value="novel">Novel</option>
                 <option value="short_story">Short story</option>
+                <option value="essay">Essay</option>
             </select>
 
             <label for="description">Description (optional)</label>
             <textarea id="description" name="description" rows="3" placeholder="Brief summary for your profile and library"></textarea>
 
-            <label for="bookfile">Book File (Required)</label>
+            <label for="bookfile">File (Required)</label>
             <input type="file" id="bookfile" name="bookfile" accept=".epub, .docx" required>
             <small>Must be an .epub or .docx file.</small>
             
@@ -40,6 +41,7 @@
 
             <hr>
 
+            <div id="collection-fields">
             <label for="collection_id">Collection (optional)</label>
             <select id="collection_id" name="collection_id">
                 <option value="">— Standalone —</option>
@@ -52,8 +54,9 @@
 
             <label for="position_in_collection" id="position-label" style="display: none;">Position in collection</label>
             <input type="number" id="position_in_collection" name="position_in_collection" min="1" style="display: none; width: 6rem;">
+            </div>
 
-            <button type="submit" class="contrast" style="margin-top: 1rem;">Upload Book & Cover</button>
+            <button type="submit" class="contrast" style="margin-top: 1rem;">Upload Work</button>
         </form>
 
         <a href="/author" class="secondary">Cancel</a>
@@ -73,6 +76,14 @@
     }
 
     function refreshCollectionOptions() {
+        const fields = document.getElementById('collection-fields');
+        const isEssay = workType.value === 'essay';
+        if (fields) fields.hidden = isEssay;
+        if (isEssay) {
+            collectionSelect.value = '';
+            togglePosition();
+            return;
+        }
         const kind = expectedKind();
         Array.from(collectionSelect.options).forEach(function(opt, i) {
             if (i === 0) return;
